@@ -1,13 +1,13 @@
-import {LOCATIONS,BARN_GAMES,questList} from './world-content.mjs?v=162';
-import {startBarnGame,barnAction} from './barn-games.mjs?v=162';
-import {pxIcon,GAME_PX} from './pixel-icons.js?v=162';
-import {mountAppleConveyor} from './apple-conveyor-3d.js?v=162';
-import {mountHayFlinger} from './hay-flinger-3d.js?v=162';
-import {horsePortrait} from './horse-portrait.js?v=162';
-import {convertScore,foodFrom,logPlay,minutesToday,GAMES} from './economy.mjs?v=162';
-import {queueCoins,showCollect} from './coin-collect.js?v=162';
-import {loadWallet,saveWallet} from './character-looks.mjs?v=162';
-import {markDone} from './world-today.mjs?v=162';
+import {LOCATIONS,BARN_GAMES,questList} from './world-content.mjs?v=181';
+import {startBarnGame,barnAction} from './barn-games.mjs?v=181';
+import {pxIcon,GAME_PX} from './pixel-icons.js?v=181';
+import {mountAppleConveyor} from './apple-conveyor-3d.js?v=181';
+import {mountHayFlinger} from './hay-flinger-3d.js?v=181';
+import {horsePortrait} from './horse-portrait.js?v=181';
+import {convertScore,foodFrom,logPlay,minutesToday,GAMES} from './economy.mjs?v=181';
+import {queueCoins,showCollect} from './coin-collect.js?v=181';
+import {loadWallet,saveWallet} from './character-looks.mjs?v=181';
+import {markDone} from './world-today.mjs?v=181';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tack=['🪮','🧲','🎀','🪣','🌾','🥕'];
 // Barn games menu: each game's colour identity is in world-expansion.css (.barn-<id>); art is emoji only.

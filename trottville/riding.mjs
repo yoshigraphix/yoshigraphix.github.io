@@ -27,9 +27,12 @@ export function normalizeStreak(raw){if(!raw||typeof raw!=='object')return {last
 
 // ---------- Age ----------
 // 1 real day = 1 horse month (the stable page has always said so). Horses without a birthday (cloud/sample) count as prime.
-export const ageMonths=(h,now=Date.now())=>h?.bornAt==null?60:Math.max(0,Math.floor((now-h.bornAt)/DAY));
+// Overnight 2026-12-09: a retired horse stops ageing in the pasture (its age freezes on the day it retired).
+export const ageMonths=(h,now=Date.now())=>h?.bornAt==null?60:Math.max(0,Math.floor(((h.retired&&h.retiredAt?Math.min(now,h.retiredAt):now)-h.bornAt)/DAY));
 export function ageBand(m){return m<24?'foal':m<48?'young':m<180?'prime':'senior';}
-export const RIDE_AT=24,RETIRE_AT=240;
+// Overnight 2026-12-09 (owner: "after one week they grow to adult size"): a foal is grown, and rideable, at 7 days old.
+// ageBand still says 'foal' until 24 months for prices; riding only waits for RIDE_AT.
+export const RIDE_AT=7,RETIRE_AT=240,FOAL_DAYS=7;
 export const AGE_RIDE={foal:{speed:1,drain:1,recover:1},young:{speed:1,drain:1.12,recover:1.1},prime:{speed:1,drain:1,recover:1},senior:{speed:.94,drain:1.25,recover:1.15}};
 export const ageRide=(h,now=Date.now())=>AGE_RIDE[ageBand(ageMonths(h,now))];
 export const canRetire=(h,now=Date.now())=>!!h&&!h.retired&&h.bornAt!=null&&ageMonths(h,now)>=RETIRE_AT;
@@ -40,6 +43,33 @@ export const tooOldToCompete=(h,now=Date.now())=>!!h&&!h.retired&&ageMonths(h,no
 export const competeYearsLeft=(h,now=Date.now())=>Math.max(0,Math.ceil((COMPETE_MAX-Math.max(RIDE_AT,ageMonths(h,now)))/12));
 // Racing: not retired, old enough to ride and not yet a senior.
 export const canRaceHorse=(h,now=Date.now())=>!!h&&!h.retired&&ageMonths(h,now)>=RIDE_AT&&ageMonths(h,now)<COMPETE_MAX;
+
+// ---------- Overnight 2026-12-09: pace gene, luck, week-old foals, grey retirees ----------
+// Pace: a hidden per-horse speed gene (1 = an average market horse). Basic starters are a bit slower (~.94), market
+// horses .96–1.02, special/rare/legendary breeds faster. Breeding: foal = average of the parents + a tiny bonus + noise,
+// capped at PACE_CAP, so fast × fast slowly climbs over generations (owner 2026-11-30). Old horses have no `pace`
+// field: it is worked out from the horse's id the same way every time, so nothing is stored or lost.
+import {BREED_LIST} from './breeds.mjs?v=181';
+const BREED_TIER=new Map(BREED_LIST.map(b=>[b.id,b.tier]));
+function seeded(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);
+  return ()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return ((h^=h>>>16)>>>0)/4294967296;};}
+export const PACE_CAP=1.08,PACE_REF=.96;
+const PACE_RANGE={starter:[.96,1.02],common:[.96,1.02],uncommon:[.97,1.02],special:[.99,1.04],rare:[1,1.05],legendary:[1.03,1.07],longears:[.92,.97],wild:[.98,1.03]};
+export function paceOf(h){if(Number.isFinite(h?.pace))return Math.max(.85,Math.min(PACE_CAP,h.pace));
+  const x=seeded('pace:'+(h?.id||h?.seed||h?.name||''))();if(h?.free)return Math.round((.935+.01*x)*1000)/1000;
+  const [lo,hi]=PACE_RANGE[BREED_TIER.get(h?.breedId)]||PACE_RANGE.common;return Math.round((lo+(hi-lo)*x)*1000)/1000;}
+// Foal pace from its parents: average + 0.3–1% bonus + small noise (±0.5%), capped.
+export function foalPace(a,b,rand=Math.random){const avg=(paceOf(a)+paceOf(b))/2,bonus=.003+.007*rand(),noise=(rand()-.5)*.01;
+  return Math.round(Math.max(.85,Math.min(PACE_CAP,avg*(1+bonus)+noise))*1000)/1000;}
+// Luck: a hidden 0–1 roll per horse (from its id unless stored). Skewed low, so lucky horses are rare.
+export const luckOf=h=>Number.isFinite(h?.luck)?Math.max(0,Math.min(1,h.luck)):seeded('luck:'+(h?.id||h?.seed||h?.name||''))();
+// Week-old foals (owner: "babies are small and bouncy, jump around; after one week they grow to adult size").
+export const ageDays=(h,now=Date.now())=>h?.bornAt==null?999:Math.max(0,(now-h.bornAt)/DAY);
+export const isBabyFoal=(h,now=Date.now())=>!!h&&!h.retired&&ageDays(h,now)<FOAL_DAYS;
+// Size multiplier for the world: about .55 on day 0, easing up to 1 at 7 days (smooth, no jump on day 7).
+export function foalScale(h,now=Date.now()){const t=Math.min(1,ageDays(h,now)/FOAL_DAYS),e=t*t*(3-2*t);return Math.round((.55+.45*e)*1000)/1000;}
+// Grey for old horses: seniors (15+) start greying, retired horses in the pasture look clearly grey. 0–.5.
+export function greyAmount(h,now=Date.now()){if(!h)return 0;if(h.retired)return .4;const m=ageMonths(h,now);return m<180?0:Math.round(Math.min(.3,(m-180)/60*.3)*100)/100;}
 
 // ---------- Taming ----------
 // Trust grows with care, at most TRUST_PER_DAY a day, so a new horse takes about three days; the starter arrives
@@ -93,6 +123,12 @@ export const feedSpeedLimit=t=>1000+12*Math.max(0,Math.min(100,t));
 export const trustWord=t=>t>=100?'Complete trust':t>=95?'Devoted':t>=80?'Trusts you deeply':t>=50?'Trusts you':t>=25?'Getting to know you':'Wary';
 // The player sees this as "Taming" (Yoshi 2026-11-08): the 3D world's riding number keeps the name Trust.
 export const tamePct=h=>isTamed(h)?100:Math.max(0,Math.min(99,Math.floor((h?.trust||0)/TAME_AT*100)));
+// Overnight 2026-12-09 (play-test: the tour chip said "tame them: 95%" while the save said tamed): the tour reads the
+// SAVED horse too (a page's in-memory herd can lag behind the stall's save) and uses whichever is further along.
+// Returns null once tamed, else the taming %.
+export function tourTamePct(h,store=globalThis.localStorage){if(!h||isTamed(h))return null;let saved=null;
+  try{saved=JSON.parse(store?.getItem('trottville-ranch-v1')||'null')?.herd?.find(x=>x.id===h.id)||null;}catch{}
+  if(saved&&isTamed(saved))return null;return Math.max(tamePct(h),saved?tamePct(saved):0);}
 export const trustText=h=>isTamed(h)?'Tamed':`Taming ${tamePct(h)}%`;
 // v124 Taming Corral (note #45): wild horses from the market are tamed by playing the corral game, about 10% per
 // 10 minutes of calm work. It is separate from daily care, so it ignores TRUST_PER_DAY.
@@ -155,9 +191,12 @@ export const STARTER_KIT={name:'Starter Kit',price:150,icon:'🎒',blurb:'Everyt
 // What the kit would add to this horse (pieces that are missing or only loaned).
 export function kitNeeds(h){const t=tackOf(h);const out=['saddle','bridle'].filter(p=>!t[p]||t[p]==='loan');
   if(t.shoes==='loan'||shoesOf(h).id==='none')out.push('shoes');return out;}
-export function buyStarterKit(h,coins){const need=kitNeeds(h);if(!need.length)return {ok:false,reason:`${h?.name||'This horse'} already has its tack.`};
-  if(coins<STARTER_KIT.price)return {ok:false,reason:'Not enough Trotties',short:STARTER_KIT.price-coins};
-  const t={...tackOf(h)};for(const p of need)t[p]='free';return {ok:true,cost:STARTER_KIT.price,horse:{...h,tack:t}};}
+// Overnight 2026-12-09 (play-test: the kit ate 150 of a new player's 200 Trotties right after "your first horse is
+// free"): your FIRST kit is free (first:true); kits for later horses still cost STARTER_KIT.price.
+export const kitPrice=({first=false}={})=>first?0:STARTER_KIT.price;
+export function buyStarterKit(h,coins,{first=false}={}){const need=kitNeeds(h);if(!need.length)return {ok:false,reason:`${h?.name||'This horse'} already has its tack.`};
+  const price=kitPrice({first});if(coins<price)return {ok:false,reason:'Not enough Trotties',short:price-coins};
+  const t={...tackOf(h)};for(const p of need)t[p]='free';return {ok:true,cost:price,horse:{...h,tack:t}};}
 // Safety net (note #43 C): short on Trotties and no tack? Otis lends his old set: you can ride, just slower (LOAN_SPEED).
 export function borrowTack(h){const t={...tackOf(h)},miss=missingTack(h);if(!miss.length)return {ok:false,reason:'Already tacked up.'};
   for(const p of miss)t[p]='loan';return {ok:true,horse:{...h,tack:t}};}
@@ -173,7 +212,8 @@ export function buyTack(h,piece,color,coins){if(!TACK[piece]||!TACK_COLORS.some(
   return {ok:true,cost,horse:{...h,tack:{...t,[piece]:color}}};}
 
 // What tack does while riding: the Free Saddle tops out lower, the Free Bridle turns slower.
-export function rideStats(h,now=Date.now()){const t=tackOf(h);return {speed:(upgraded(t.saddle)?1:t.saddle==='loan'?LOAN_SPEED:.86)*ageRide(h,now).speed,turn:upgraded(t.bridle)?9:t.bridle==='loan'?3:3.5};}
+// Overnight 2026-12-09: the pace gene scales top speed (average market horse = 1; starters a little slower, fast breeds faster).
+export function rideStats(h,now=Date.now()){const t=tackOf(h);return {speed:(upgraded(t.saddle)?1:t.saddle==='loan'?LOAN_SPEED:.86)*ageRide(h,now).speed*paceOf(h)/PACE_REF,turn:upgraded(t.bridle)?9:t.bridle==='loan'?3:3.5};}
 export const LOAN_SPEED=.75;
 
 // ---------- Stamina ----------

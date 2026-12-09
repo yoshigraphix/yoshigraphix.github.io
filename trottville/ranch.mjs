@@ -7,11 +7,11 @@ export const dayNo=(ms=Date.now())=>Math.floor(ms/DAY);
 // Tiny seeded random, so a seed always makes the same horse / the same market day.
 export function rng(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);
   return ()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return ((h^=h>>>16)>>>0)/4294967296;};}
-import {BREED_LIST} from './breeds.mjs?v=162';
-import {safeName,horseNameProblem} from './friends-logic.mjs?v=162';
+import {BREED_LIST} from './breeds.mjs?v=181';
+import {safeName,horseNameProblem} from './friends-logic.mjs?v=181';
 export {horseNameProblem};
-import {addTrust,STARTER_TRUST,TAME_AT,ageMonths,ageBand} from './riding.mjs?v=162';
-export {ageMonths,ageBand};
+import {addTrust,STARTER_TRUST,TAME_AT,ageMonths,ageBand,paceOf,luckOf,foalPace,foalScale,isBabyFoal,greyAmount,ageDays,FOAL_DAYS} from './riding.mjs?v=181';
+export {ageMonths,ageBand,paceOf,luckOf,foalPace,foalScale,isBabyFoal,greyAmount,ageDays,FOAL_DAYS};
 const pick=(r,list)=>list[Math.floor(r()*list.length)];
 
 export const TIERS={starter:{coins:1500,stars:400,label:'Starter breed'},common:{coins:1500,stars:400,label:'Common'},uncommon:{coins:4000,stars:1000,label:'Uncommon'},special:{coins:10000,stars:2500,label:'Special'},rare:{coins:25000,stars:6250,label:'Rare'},legendary:{coins:100000,stars:25000,label:'Legendary'},longears:{coins:1500,stars:400,label:'Rare long-ears'},wild:{coins:0,stars:0,label:'Lives free'}};
@@ -70,10 +70,12 @@ export function newHorse({breed,name,seed,ageMonths:months=48,free=false,now=Dat
     coat:coat||makeCoat(b.id,seed),size:size||b.size,bornAt:now-months*DAY,acquiredDay:dayNo(now),lastFed:dayNo(now),lastVet:null,free,
     xp,rest:100,restAt:now,trait:b.trait,bio:`${/^[aeiou]/i.test(b.name)?'An':'A'} ${b.name} who is still getting to know you.`,bond:40,energy:80,happiness:60,baseMonths:months,
     // Arrives in a halter: untamed, no saddle or bridle (riding.mjs). Care builds trust.
-    tamed:false,trust:0,tack:{saddle:null,bridle:null}});}
+    tamed:false,trust:0,tack:{saddle:null,bridle:null}},true);}
 // Plain objects only for storage (the color getter is re-added on load).
 export function toPlain(h){const o={...h};delete o.color;return o;}
-export function fromPlain(o){const h={...o};Object.defineProperty(h,'color',{get(){return (this.coat?.coatName||'bay').replace(/^./,x=>x.toUpperCase());},enumerable:false});return h;}
+// Overnight 2026-12-09: every horse carries its hidden pace gene and luck roll. Old saves get them here, worked out from
+// the horse's id (paceOf/luckOf in riding.mjs), so the values never change and nothing is taken away.
+export function fromPlain(o,fresh=false){const h={...o};if(!Number.isFinite(h.pace))h.pace=paceOf(h);if(!Number.isFinite(h.luck))h.luck=Math.round(luckOf(h)*1000)/1000;Object.defineProperty(h,'color',{get(){return (this.coat?.coatName||'bay').replace(/^./,x=>x.toUpperCase());},enumerable:false});return h;}
 
 // Sign-up: the free starter gets one solid colour (no white markings). The breed's other colours, and
 // markings, are shown locked: upgrades for the store later, not sold yet.
@@ -129,7 +131,7 @@ export const levelFloor=l=>(l-1)*(l-1)*40;
 // (each day a listing has a set chance to go); a horse you buy disappears for you at once.
 const SELL={longears:.3,starter:.22,common:.22,uncommon:.18,special:.3,rare:.35,legendary:.4},STAY=14;
 export function arrivals(d){const r=rng('market:'+d),out=[];
-  const add=(tier,n)=>{for(let i=0;i<n;i++){const list=BREEDS.filter(b=>tier==='common'?b.tier==='common'||b.tier==='starter':b.tier===tier),b=pick(r,list);
+  const add=(tier,n)=>{for(let i=0;i<n;i++){const list=BREEDS.filter(b=>tier==='common'?b.tier==='common'||b.tier==='starter':b.tier===tier),b=pick(r,list);if(!b){r();r();continue;}   // never crash on an empty tier (overnight 2026-12-09 play-test)
     const roll=r(),months=roll<.3?3+Math.floor(r()*18):roll<.55?24+Math.floor(r()*24):roll<.9?48+Math.floor(r()*120):180+Math.floor(r()*80);
     out.push({id:`m${d}-${out.length}`,breedId:b.id,tier:b.tier==='starter'?'common':b.tier,arrived:d,months,name:NAMES[Math.floor(r()*NAMES.length)],seed:`m${d}-${out.length}`});}};
   add('common',3);add('uncommon',r()<.5?2:1);if(r()<3/7)add('special',1);
@@ -351,6 +353,8 @@ export const BADGE_DEFS=[
   {id:'friend',kind:'horse',icon:'👫',name:'Good Neighbour',unit:'meals for friends’ horses',of:s=>s.friendMeals||0,ranks:[5,50,200]},
   {id:'helper',kind:'horse',icon:'🤝',name:'Helping Hand',unit:'friend taming sessions',of:s=>s.friendTames||0,ranks:[1,10,50]},
   {id:'shows',kind:'horse',icon:'🎀',name:'Show Star',unit:'seasonal shows entered',of:s=>s.shows||0,ranks:[1,5,20]},
+  // v164 (note #51): clear the map's clouds by riding there yourself (auto-ride doesn't count). Gold = every cloud.
+  {id:'carto',kind:'horse',icon:'🗺️',name:'Cartographer',unit:'% of the map uncovered',of:s=>s.mapPct||0,ranks:[30,60,100]},
   {id:'chatter',kind:'silly',icon:'🗯️',name:'Chatterbox',unit:'whinnies',of:s=>s.whinnies||0,ranks:[10,100,500]},
   {id:'whistle',kind:'silly',icon:'😗',name:'Whistle Blower',unit:'whistles',of:s=>s.whistles||0,ranks:[10,100,500]},
   {id:'owl',kind:'silly',icon:'🦉',name:'Night Owl',unit:'miles ridden after dark',of:s=>(s.nightMeters||0)/MILE,ranks:[.5,5,25]},
@@ -380,7 +384,7 @@ export function breedFoal(r,motherId,fatherId,{coins=0,trust={},now=Date.now(),n
   const seed='foal-'+a.id+'-'+b.id+'-'+now,x=rng(seed),breed=a.breedId===b.breedId||x()<.5?a.breedId:b.breedId;
   const ca=a.coat||{},cb=b.coat||{},coat={...(x()<.5?ca:cb)};for(const k of ['blaze','socks','dapple','spots','patches','mane'])if(k in ca||k in cb)coat[k]=x()<.5?ca[k]:cb[k];coat.pattern=Math.floor(x()*1e6);
   const xp=Math.round(((a.xp||0)+(b.xp||0))/2*FOAL_XP_SHARE),t0=Math.round(8+((trust[a.id]||0)+(trust[b.id]||0))/2*FOAL_TRUST_SHARE);
-  const foal=newHorse({breed,name:name||undefined,seed,ageMonths:0,now,coat,xp});foal.bio=`Born in your barn to ${a.name} and ${b.name}.`;foal.parents=[a.id,b.id];foal.trust=TAME_AT/2;foal.bond=60;
+  const foal=newHorse({breed,name:name||undefined,seed,ageMonths:0,now,coat,xp});foal.bio=`Born in your barn to ${a.name} and ${b.name}.`;foal.parents=[a.id,b.id];foal.pace=foalPace(a,b,x);foal.luck=Math.round(x()*1000)/1000;foal.trust=TAME_AT/2;foal.bond=60;
   return {ok:true,cost:BREED_FEE,foal,startTrust:Math.min(40,t0),ranch:fitStalls({...r,herd:[...r.herd,foal],lastBreed:now})};}
 
 // ---------- v124 seasonal shows (note #48) ----------
@@ -438,6 +442,23 @@ export const plainRanch=r=>({...r,herd:r.herd.map(toPlain)});
 // screen and on each horse card. They come from real progress: each level the horse gains adds +4 to Speed, Stamina,
 // Agility and Jumping (breed sets the starting point), and Bond follows taming, then trust. Display only for now.
 export const STAT_NAMES=[['speed','Speed'],['stamina','Stamina'],['agility','Agility'],['jumping','Jumping'],['bond','Bond']];
+// Overnight 2026-12-09 (owner): the five stats players see, out of 10: Jumping, Speed, Energy, Luck, Prestige. 10/10 in
+// every one is very rare: each needs the top of its range (a near-capped pace gene, a very high level, a top luck roll,
+// lots of fame). horseStats (1–100) stays underneath for the world's jump heights and training.
+//   Speed    = pace gene (most) + training level        Energy = stamina
+//   Jumping  = jumping + Jumping training               Luck   = the hidden luck roll (skewed low)
+//   Prestige = how famous the horse is: show rosettes (ranch.shows), likes and friends, plus a little for a rare breed.
+//              Device-only for now: likes/friends are passed in by the caller from what this device knows; real
+//              server-side likes/fame need an hl_social table (not built, database changes need the owner's OK).
+export const STAT10_NAMES=[['jumping','Jumping'],['speed','Speed'],['energy','Energy'],['luck','Luck'],['prestige','Prestige']];
+const ROSETTE_PTS=[0,5,3,2,1,1,1];
+export function prestigePoints(h,{ranch=null,likes=0,friends=0}={}){let pts=0;for(const v of Object.values(ranch?.shows||{}))if(v&&v.horse===h?.id)pts+=ROSETTE_PTS[v.place]??0;
+  const t=breedOf(h?.breedId).tier;pts+=t==='legendary'?20:t==='rare'?10:t==='special'?5:0;
+  return pts+Math.max(0,Number(likes)||0)+2*Math.max(0,Number(friends)||0)+Math.max(0,Number(h?.fame)||0);}
+export function stats10(h,{bond=0,tamed=false,ranch=null,likes=0,friends=0}={}){const s=horseStats(h,{bond,tamed}),c=v=>Math.max(0,Math.min(1,v)),
+  to10=v=>Math.max(1,Math.min(10,Math.round(1+9*c(v)))),p=c((paceOf(h)-.9)/.18);
+  return {jumping:to10((s.jumping-6)/94),speed:to10(.55*p+.45*(s.speed-8)/92),energy:to10((s.stamina-8)/92),luck:to10(luckOf(h)**2),
+    prestige:to10(1-Math.exp(-prestigePoints(h,{ranch,likes,friends})/120))};}
 const STAT_BASE={quarter:{speed:24,stamina:16,agility:18,jumping:12},arabian:{speed:20,stamina:24,agility:16,jumping:12},welsh:{speed:12,stamina:16,agility:22,jumping:20}};
 const GROUP_BASE={riding:{speed:20,stamina:18,agility:16,jumping:14},sport:{speed:20,stamina:18,agility:18,jumping:20},gaited:{speed:18,stamina:20,agility:16,jumping:10},
   pony:{speed:12,stamina:16,agility:20,jumping:18},draft:{speed:10,stamina:24,agility:10,jumping:8},longears:{speed:8,stamina:24,agility:14,jumping:6},wild:{speed:18,stamina:22,agility:18,jumping:12}};

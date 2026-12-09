@@ -3,7 +3,7 @@
 // Stats: riding.mjs raceStats (care, bond, age, today's condition) with full tack, then tack applies as in the 3D
 // world: the Complimentary saddle holds top speed to 86% (rideStats, the world's 9.4 × .86), the Complimentary
 // bridle turns slower. Trust is the 3D world's riding trust for that horse when there is one.
-import * as G from './riding.mjs?v=162';
+import * as G from './riding.mjs?v=181';
 
 // Free bridle in the race: turning at 80% (the world's 3.5 vs 9 is too harsh for a timed course).
 export const FREE_BRIDLE_TURN=.8;
@@ -38,11 +38,12 @@ export function readWorldTrust(storage){
 export function fallbackTrust(h){const frac=G.isTamed(h)?1:Math.min(1,(h?.trust||0)/G.TAME_AT);return clamp(55*frac+((h?.bond??50)-50)*.3);}
 
 // One of your horses ready for the race: {name, stats, cap:{speed, turn}, notes, horse, mine}.
+// Overnight 2026-12-09: cap.speed is the tack cap only (the pace gene in rideStats is divided back out).
 export function raceEntry(h,{cond='fed',trust=null,now=Date.now()}={}){
   const t=G.tackOf(h),full={...h,tack:{...t,saddle:G.upgraded(t.saddle)?t.saddle:'black',bridle:G.upgraded(t.bridle)?t.bridle:'black'}};
   const stats=G.raceStats(full,cond,now),w=trust?.[h.id];
   stats.trust=Number.isFinite(Number(w))&&w!=null?clamp(Number(w)):fallbackTrust(h);
-  const speed=G.rideStats(h,now).speed/G.ageRide(h,now).speed,turn=G.upgraded(t.bridle)?1:FREE_BRIDLE_TURN,notes=[];
+  const speed=G.rideStats(h,now).speed/G.ageRide(h,now).speed/(G.paceOf(h)/G.PACE_REF),turn=G.upgraded(t.bridle)?1:FREE_BRIDLE_TURN,notes=[];
   if(speed<1)notes.push(`${t.saddle==='loan'?'Loaned':'Basic'} saddle: top speed held to ${Math.round(speed*100)}%. A bought saddle gives full speed.`);
   if(turn<1)notes.push(`${t.bridle==='loan'?'Loaned':'Basic'} bridle: turns ${Math.round(turn*100)}% as tight. A bought bridle gives full control.`);
   if(cond!=='fed')notes.push({hungry:'A little hungry today, so a touch slower.',rundown:'Run-down today: feed and rest for a better race.',unwell:'Unwell today: a vet visit would help a lot.'}[cond]||'');

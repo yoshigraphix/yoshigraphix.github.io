@@ -12,9 +12,9 @@ export const GROUPS={pony:'Ponies',draft:'Draft horses',riding:'Riding horses',g
 
 // [id, name, origin, group, usd, size, coats, marks, trait, fact, wiki, extra]
 const B=[
-  ['quarter','Quarter Horse','USA','riding',5000,1,'sorrel bay chestnut black buckskin palomino dun grulla roan grey','blaze socks','Calm and steady','It’s named for winning races of a quarter mile, and some have been timed at about 44 mph (71 km/h) over that short sprint.','American_Quarter_Horse',{tier:'starter',freeCoat:'bay'}],
-  ['arabian','Arabian','Arabian Peninsula','riding',8000,.94,'bay grey chestnut black roan','blaze socks dapple','Bright and quick','You can spot one by its dished face and high-held tail. It’s one of the oldest horse breeds in the world.','Arabian_horse',{tier:'starter',freeCoat:'bay'}],
-  ['welsh','Welsh Pony','Wales','pony',4000,.8,'grey chestnut bay black palomino dun buckskin roan','blaze socks','Small and brave','The Welsh family has four sections, from the little Welsh Mountain Pony (Section A) up to the strong Welsh Cob (Section D).','Welsh_Pony_and_Cob',{tier:'starter',freeCoat:'chestnut'}],
+  ['quarter','Quarter Horse','USA','riding',5000,1,'sorrel bay chestnut black buckskin palomino dun grulla roan grey','blaze socks','Calm and steady','It’s named for winning races of a quarter mile, and some have been timed at about 44 mph (71 km/h) over that short sprint.','American_Quarter_Horse',{tier:'starter',freeCoat:'black',starterName:'Black horse',starterBlurb:'Calm and steady'}],
+  ['arabian','Arabian','Arabian Peninsula','riding',8000,.94,'bay grey chestnut black roan','blaze socks dapple','Bright and quick','You can spot one by its dished face and high-held tail. It’s one of the oldest horse breeds in the world.','Arabian_horse',{tier:'starter',freeCoat:'chestnut',starterName:'Chestnut horse',starterBlurb:'Bright and quick'}],
+  ['welsh','Welsh Pony','Wales','pony',4000,.8,'grey chestnut bay black palomino dun buckskin roan','blaze socks','Small and brave','The Welsh family has four sections, from the little Welsh Mountain Pony (Section A) up to the strong Welsh Cob (Section D).','Welsh_Pony_and_Cob',{tier:'starter',freeCoat:'bay',sex:'mare',starterName:'Brown mare',starterBlurb:'A bit smaller, small and brave'}],
   ['appaloosa','Appaloosa','USA','riding',5000,1,'bay chestnut black grey','spots','Spotted and spirited','Its spots are patterns laid over a base colour, so every Appaloosa’s coat is a one-of-a-kind mix.','Appaloosa'],
   ['paint','Paint Horse','USA','riding',6000,1,'bay chestnut black palomino','patches','Bold patches, big heart','Every Paint has Quarter Horse or Thoroughbred family behind its patches, and its registry is one of the biggest in North America.','American_Paint_Horse'],
   ['morgan','Morgan','USA','riding',6000,.95,'bay black chestnut','blaze socks','Friendly all-rounder','Every Morgan traces back to one small stallion named Figure, later called Justin Morgan after his owner.','Morgan_horse'],
@@ -170,8 +170,14 @@ export const tierFor=coins=>coins>=9000?'special':coins>=3000?'uncommon':'common
 // The top of the ladder (Yoshi, 2026-11-08): the priciest real breeds are rare at 25,000, and a few hand-picked breeds
 // are legendary, priced for how rare they are rather than their real price. The dream horses take months to save for.
 export const RARE_AT=12000,RARE_COINS=25000,LEGENDARY={akhal:100000,marwari:60000,vanner:50000};
+// Overnight 2026-12-09 (owner): special horses are bought, never starters. Tiny ponies are very expensive, the
+// Clydesdale crazy expensive, and show-bred horses (bred for horse shows) expensive too. These win over the curve.
+export const TINY_PONIES={shetland:30000,mini:35000,falabella:45000},CRAZY={clydesdale:150000};
+export const SHOW_BRED=new Set(['saddlebred','nationalshow','hackney','gelderlander','groninger','furioso','kisber','wielkopolski','silesian','irishsport']),SHOW_COINS=20000;
 export const BREED_LIST=B.map(([id,name,origin,group,usd,size,coats,marks,trait,fact,wiki,extra={}])=>{let coins=breedCoins(usd),tier=extra.tier||(extra.wild?'wild':tierFor(coins));
   if(LEGENDARY[id]){coins=LEGENDARY[id];tier='legendary';}else if(tier==='special'&&coins>=RARE_AT){coins=RARE_COINS;tier='rare';}
+  if(CRAZY[id]){coins=CRAZY[id];tier='legendary';}else if(TINY_PONIES[id]){coins=TINY_PONIES[id];tier='rare';}
+  else if((group==='sport'||SHOW_BRED.has(id))&&!extra.wild&&tier!=='rare'){coins=Math.max(coins,SHOW_COINS);tier='special';}
   return {id,name,origin,group,usd,size,coats:coats.split(' '),marks:marks?marks.split(' '):[],trait,fact,wiki,coins,...extra,tier};});
 export const sizeLabel=s=>s<.66?'Tiny':s<.9?'Pony-sized':s<1.1?'Horse-sized':'Very big';
 export const wikiUrl=b=>'https://en.wikipedia.org/wiki/'+encodeURIComponent(b.wiki.replace(/ /g,'_')).replace(/%2F/g,'/');

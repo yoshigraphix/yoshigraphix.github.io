@@ -1,8 +1,8 @@
 // Trottville Quest Log (the book) + markup for the world's Talk dialog and badge celebrations.
 // Original design: a stitched leather notebook with a ribbon, warm paper pages and stamp-like tiles.
 // Buttons use data-ql-* / data-quest-action only (horselandia.js listens globally for data-tab/route/action/…).
-import {activeList,log,badges,GIVER_BY_ID,QUEST_BY_ID,QUEST_TOTAL} from './quests.mjs?v=162';
-import {iconHTML} from './pixel-icons.js?v=162';
+import {activeList,log,badges,GIVER_BY_ID,QUEST_BY_ID,QUEST_TOTAL} from './quests.mjs?v=181';
+import {iconHTML} from './pixel-icons.js?v=181';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mmss=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s)%60).padStart(2,'0');
@@ -10,7 +10,7 @@ const mmss=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s)%60).padStart
 // Adds quest-log.css once (relative to this module).
 export function ensureQuestLogCss(){
   if(typeof document==='undefined'||document.querySelector('link[data-ql-css]'))return;
-  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./quest-log.css',import.meta.url).href;l.dataset.qlCss='1';document.head.appendChild(l);
+  const l=document.createElement('link');l.rel='stylesheet';l.href=new URL('./quest-log.css'+new URL(import.meta.url).search,import.meta.url).href/* v176: carries the ?v stamp so phones fetch the new look */;l.dataset.qlCss='1';document.head.appendChild(l);
 }
 
 function activeHTML(state,now){

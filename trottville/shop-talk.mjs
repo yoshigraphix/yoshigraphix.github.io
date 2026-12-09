@@ -22,7 +22,7 @@ export function greeting({hours=12,weather='clear',visits=0,outfit='',name=''}={
 
 // How to play, in Hazel's voice. In order of usefulness for a new rider.
 export const TIPS=[
-  'Tap your horse to hop on. Riding somewhere together earns trust. You get 5 free map jumps a day; after that a jump costs 3 trust.',
+  'Tap your horse to hop on. Riding somewhere together earns trust. The map’s gold trail shows the way, and riding it yourself clears the clouds.',
   'Open the map and look for the gold pins: that’s today’s list of things that pay Trotties.',
   'Every new place you discover pays 25 Trotties, once. Worth a wander!',
   'The Carrot Market gives away a free basket of carrots every day.',

@@ -1,10 +1,10 @@
 // Test friends switch (owner only). Players never see it: the switch shows only to the artifact's owner on claude.ai
 // (claude.use('user').isOwner()) or on the local dev server. While on, friends.js and world-network.js talk to the
 // computer-run riders in test-friends.mjs instead of the game server. Turning it off forgets nothing; Reset starts over.
-import {createTestFriends,TEST_ME,STATE_KEY} from './test-friends.mjs?v=162';
-import {RANCH_KEY,loadRanch,restNow,condition,level} from './ranch.mjs?v=162';
-import {rideTrustOf,isTamed,TAME_AT} from './riding.mjs?v=162';
-import {loadDirt,dirtLevel,sweepsLeft} from './stall-dirt.mjs?v=162';
+import {createTestFriends,TEST_ME,STATE_KEY} from './test-friends.mjs?v=181';
+import {RANCH_KEY,loadRanch,restNow,condition,level} from './ranch.mjs?v=181';
+import {rideTrustOf,isTamed,TAME_AT} from './riding.mjs?v=181';
+import {loadDirt,dirtLevel,sweepsLeft} from './stall-dirt.mjs?v=181';
 export {TEST_ME};
 const KEY='trottville-test-friends';
 const host=globalThis.location?.hostname||'',local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)||/\.(localhost|test)$/.test(host);
@@ -52,19 +52,19 @@ const TOOLS=`<div class="tools"><b>Map clouds (test)</b><div class="row"><button
 function tools(box){const msg=box.querySelector('.msg');let undo=null,timer=0;
   const say=(text,back)=>{clearTimeout(timer);undo=back;msg.querySelector('span').textContent=text;msg.querySelector('button').hidden=!back;msg.hidden=false;timer=setTimeout(()=>{msg.hidden=true;undo=null;},7000);};
   msg.querySelector('button').onclick=()=>{const u=undo;undo=null;msg.hidden=true;u?.();};
-  const money=async(fn,label)=>{const {loadWallet,saveWallet}=await import('./character-looks.mjs?v=162'),{paintCounters}=await import('./coin-collect.js?v=162');
+  const money=async(fn,label)=>{const {loadWallet,saveWallet}=await import('./character-looks.mjs?v=181'),{paintCounters}=await import('./coin-collect.js?v=181');
     const put=c=>{saveWallet({...loadWallet(),coins:c});const w=loadWallet();paintCounters(w.coins);dispatchEvent(new CustomEvent('trottcoins:change',{detail:{coins:w.coins}}));return w.coins;};
     const before=loadWallet().coins,now=put(fn(before));say(`${label}: ${before.toLocaleString()} → ${now.toLocaleString()} Trotties`,()=>{put(before);say('Trotties put back.');});};
   box.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const n=+b.dataset.add;money(c=>c+n,'+'+n.toLocaleString());});
   const inp=box.querySelector('.tools input');box.querySelector('[data-set]').onclick=()=>{const n=Math.floor(Number(inp.value));if(!(n>=0)||inp.value===''){say('Type a number first.');return;}money(()=>n,'Set');inp.value='';};
   // Time: a fixed game hour on this device (world-weather setDevHour) until Live clock; the sky follows at once.
-  import('./world-weather.mjs?v=162').then(W=>{const sl=box.querySelector('[data-hourslider]'),label=h=>h==null?'the live clock':W.clockLabel(h);sl.value=W.devHourNow()??W.gameHours();
+  import('./world-weather.mjs?v=181').then(W=>{const sl=box.querySelector('[data-hourslider]'),label=h=>h==null?'the live clock':W.clockLabel(h);sl.value=W.devHourNow()??W.gameHours();
     const set=h=>{const before=W.devHourNow();W.setDevHour(h);if(h!=null)sl.value=h;say(h==null?'Back on the live clock.':`Time fixed at ${label(h)}.`,()=>{W.setDevHour(before);if(before!=null)sl.value=before;say(`Time put back to ${label(before)}.`);});};
     box.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>set(b.dataset.hour==='live'?null:+b.dataset.hour));box.querySelectorAll('[data-weather]').forEach(b=>b.onclick=()=>{const before=W.devWeatherNow(),v=b.dataset.weather==='live'?null:b.dataset.weather;W.setDevWeather(v);const lab=k=>k?W.WEATHER[k].label:'the live weather';say(`Weather set to ${lab(v)}.`,()=>{W.setDevWeather(before);say(`Weather put back to ${lab(before)}.`);});});box.querySelectorAll('[data-moon]').forEach(b=>b.onclick=()=>{const before=W.devMoonNow(),v=b.dataset.moon==='live'?null:+b.dataset.moon;W.setDevMoon(v);const lab=m=>m==null?'the real moon':m>=1?'a full moon':'no moon';say(`Moon set to ${lab(v)}.`,()=>{W.setDevMoon(before);say(`Moon put back to ${lab(before)}.`);});});sl.oninput=()=>W.setDevHour(+sl.value);sl.onchange=()=>set(+sl.value);});
   // v139: legends on demand. Unicorn/pegasus need night to look right, so the clock jumps to 11 pm (Undo puts it back);
   // the moon pegasus needs the game's midnight, so 12:15 am.
   box.querySelectorAll('[data-legend]').forEach(b=>b.onclick=async()=>{const f=globalThis.__trottDevLegend;if(!f){say('Go out into the valley first, then try again.');return;}
-    const kind=b.dataset.legend,W=await import('./world-weather.mjs?v=162'),before=W.devHourNow();if(kind!=='treats')W.setDevHour(kind==='moon'?.25:23);
+    const kind=b.dataset.legend,W=await import('./world-weather.mjs?v=181'),before=W.devHourNow();if(kind!=='treats')W.setDevHour(kind==='moon'?.25:23);
     const text=f(kind);say(text,kind==='treats'?null:()=>{W.setDevHour(before);say('Time put back.');});});
   // New-player run: two taps (native confirm is blocked in Yoshi's browser), the save is backed up before anything is cleared.
   {const np=box.querySelector('[data-newplayer]'),idle=runInfo()?'🐣 Start over (test run is on)':'🐣 Start as a new player';let armed=0;np.textContent=idle;
@@ -76,7 +76,7 @@ function devStats(){if(!globalThis.document||document.querySelector('.dev-stats-
   let last=null,prev=new Map(),pick=null,box=null,queued=false;
   // Coin rewards and other bookkeeping follow the real action a moment later: keep the action as the cause.
   addEventListener('trottville:did',e=>{const t=e.detail?.type;if(last&&performance.now()-last.at<2500&&!['care','place'].includes(t)&&['care','place'].includes(last.type))return;last={...e.detail,at:performance.now()};});
-  const css=document.createElement('style');css.textContent=`.dev-stats-btn{position:fixed;left:8px;top:42%;z-index:9998;width:44px;height:44px;border-radius:50%;border:2px solid #c89a64;background:#fffaf0e6;font-size:20px;box-shadow:0 3px 10px #0003;cursor:pointer}
+  const css=document.createElement('style');css.textContent=`.dev-stats-btn{position:fixed;left:8px;top:42%;z-index:9998;width:44px;height:44px;border-radius:50%;border:2px solid #c89a64;background:#fffaf0e6;font-size:20px;box-shadow:0 3px 10px #0003;cursor:pointer}body:has(.rn-starter) .dev-stats-btn{top:calc(6px + env(safe-area-inset-top));left:auto;right:6px;opacity:.85}
 .dev-stats{position:fixed;z-index:9999;width:min(236px,calc(100vw - 24px));max-height:62vh;overflow:auto;background:#fffaf0f2;border:2px solid #c89a64;border-radius:14px;box-shadow:0 6px 20px #0004;font:600 13px system-ui,sans-serif;color:#3a2a22}
 .dev-stats header{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:#f1e2c4;border-radius:12px 12px 0 0;cursor:grab;touch-action:none;position:sticky;top:0}
 .dev-stats header b{flex:1}.dev-stats select{font:600 13px system-ui;max-width:110px;min-height:32px}.dev-stats .x{min-width:36px;min-height:36px;border:0;background:none;font-size:18px;cursor:pointer}
@@ -122,7 +122,7 @@ export function devStatsBoot(){if(globalThis.document&&runInfo()){if(document.re
 // localStorage into IndexedDB (read back and compared before anything is cleared), clears the game's keys and reloads,
 // so the page opens exactly as a first-time visitor sees it: loading bar, Play / Sign in, starter horse page. Sign-in
 // stays off during the run (cloud.js), so the test horse never reaches the real account and the real sign-in is kept.
-// A bar at the top times each step. "Back to my save" puts every key back exactly as it was; "Start over" clears again.
+// A bar (v174: a small folded pill on the left, tap to open) times each step. "Back to my save" puts every key back exactly as it was; "Start over" clears again.
 const RUN_KEY='trottville-newplayer-run';
 const KEEP_RE=/^(meadowgate-auth-|meadowgate-supabase-config$|meadowgate-account-v1:|trottville-dev-stats$|trottville-newplayer-run$)/;
 function runInfo(){try{return JSON.parse(localStorage.getItem(RUN_KEY));}catch{return null;}}
@@ -145,12 +145,15 @@ async function endNewPlayer(){const back=await backupDo('readonly',st=>st.get('s
   reloadFresh();}// the backup stays in IndexedDB until the next run replaces it
 const clock=ms=>{const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 function runBar(){if(document.querySelector('.np-bar'))return;
-  const css=document.createElement('style');css.textContent=`.np-bar{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10002;width:min(440px,calc(100vw - 12px));background:#3a2a22f0;color:#fffaf0;border-radius:14px;box-shadow:0 4px 16px #0005;font:600 13px system-ui,sans-serif}
+  const css=document.createElement('style');css.textContent=`.np-bar.np-mini{top:34%;left:8px;transform:none;width:auto;max-width:calc(100vw - 16px);background:#3a2a22d9}.np-bar.np-mini .np-btns,.np-bar.np-mini ol{display:none}.np-bar.np-mini .np-top{padding:0}
+.np-bar .np-tog{border:0!important;padding:0 10px!important;font:700 13px system-ui!important;text-align:left}.np-bar:not(.np-mini){top:34%;left:8px;transform:none}
+.np-bar{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10002;width:min(440px,calc(100vw - 12px));background:#3a2a22f0;color:#fffaf0;border-radius:14px;box-shadow:0 4px 16px #0005;font:600 13px system-ui,sans-serif}
 .np-bar .np-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 6px 6px 12px}.np-bar .np-top b{flex:1 1 150px}.np-bar .np-btns{display:flex;gap:6px;margin-left:auto}.np-bar .np-t{font-variant-numeric:tabular-nums;color:#ffcf3a}
 .np-bar button{min-height:44px;border:2px solid #ffcf3a;border-radius:10px;background:none;color:#fffaf0;font:700 12px system-ui;padding:0 8px;cursor:pointer}.np-bar button.np-end{background:#ffcf3a;color:#3a2a22}
 .np-bar ol{margin:0;padding:4px 12px 10px 32px;max-height:40vh;overflow:auto;border-top:1px solid #fff3}.np-bar li{padding:3px 0}.np-bar li small{color:#ffcf3a;font-variant-numeric:tabular-nums;margin-left:6px}.np-bar .np-msg{padding:0 12px 8px;color:#ffcf3a}`;
   document.head.append(css);const bar=document.createElement('div');bar.className='np-bar';bar.setAttribute('role','region');bar.setAttribute('aria-label','New-player test (only you see this)');
-  bar.innerHTML='<div class="np-top"><b>🐣 New-player test <span class="np-t"></span></b><span class="np-btns"><button type="button" data-np="steps" aria-expanded="false">Steps</button><button type="button" data-np="again">Start over</button><button type="button" class="np-end" data-np="end">Back to my save</button></span></div><ol hidden></ol><p class="np-msg" hidden></p>';
+  bar.classList.add('np-mini');// v174: folded to a small pill on the left by default (open it to Start over / go Back), so the game's own top UI stays visible
+  bar.innerHTML='<div class="np-top"><button type="button" class="np-tog" data-np="tog" aria-expanded="false">🐣 <span class="np-lbl" hidden>New-player test </span><span class="np-t"></span> <span aria-hidden="true">▸</span></button><span class="np-btns"><button type="button" data-np="steps" aria-expanded="false">Steps</button><button type="button" data-np="again">Start over</button><button type="button" class="np-end" data-np="end">Back to my save</button></span></div><ol hidden></ol><p class="np-msg" hidden></p>';
   document.body.append(bar);const ol=bar.querySelector('ol'),t=bar.querySelector('.np-t'),msg=bar.querySelector('.np-msg');let armed=null,timer=0;
   const say=x=>{msg.textContent=x;msg.hidden=!x;};
   const mark=(id,label)=>{const i=runInfo();if(!i||i.steps.some(s=>s[0]===id))return;i.steps.push([id,label,Date.now()-i.t]);try{localStorage.setItem(RUN_KEY,JSON.stringify(i));}catch{}paint();if(ol.hidden){say('✓ '+label);clearTimeout(timer);timer=setTimeout(()=>{if(!armed)say('');},3000);}};
@@ -169,6 +172,7 @@ function runBar(){if(document.querySelector('.np-bar'))return;
     if(herd?.length&&route==='home')mark('home','Home with the horse');paint();};
   look();setInterval(look,500);addEventListener('hashchange',look);
   bar.addEventListener('click',async e=>{const b=e.target.closest('[data-np]');if(!b)return;const k=b.dataset.np;
+    if(k==='tog'){const mini=bar.classList.toggle('np-mini');b.setAttribute('aria-expanded',String(!mini));b.querySelector('.np-lbl').hidden=mini;b.lastElementChild.textContent=mini?'▸':'▾';if(mini){ol.hidden=true;bar.querySelector('[data-np=steps]').setAttribute('aria-expanded','false');}return;}
     if(k==='steps'){ol.hidden=!ol.hidden;b.setAttribute('aria-expanded',String(!ol.hidden));return;}
     if(armed!==k){clearTimeout(timer);armed=k;say(k==='end'?'Tap “Back to my save” again to end the test and put your save back.':'Tap “Start over” again to clear the test horse and begin again.');timer=setTimeout(()=>{armed=null;say('');},4000);return;}
     armed=null;clearTimeout(timer);say(k==='end'?'Putting your save back…':'Starting over…');

@@ -2,17 +2,17 @@
 // lead home, the pickups, the 10-minute timer pill and the Quest Log button. The rules live in quests.mjs (pure,
 // tested); the 200 quests and their givers in quest-content.mjs; the book and talk markup in quest-log.js.
 // world.js creates this once and calls update() every frame, near()/hit() for Talk, and complete() for the corn maze.
-import * as Q from './quests.mjs?v=162';
-import {iconHTML,PX_NAMES,pxImage} from './pixel-icons.js?v=162';
-import {GIVERS} from './quest-content.mjs?v=162';
-import {openQuestLog,talkHTML,badgeToastHTML,ensureQuestLogCss} from './quest-log.js?v=162';
-import {makeChibiCharacter} from './chibi-character.js?v=162';
-import {lookFromSeed} from './character-looks.mjs?v=162';
-import {makeSculptedHorse} from './horse-sculpt.js?v=162';
-import {inWater} from './world-content.mjs?v=162';
-import {LAKE} from './world-town.mjs?v=162';
-import {queueCoins} from './coin-collect.js?v=162';
-import {sfx,npcVoice,ambLoop} from './sfx.js?v=162';
+import * as Q from './quests.mjs?v=181';
+import {iconHTML,PX_NAMES,pxImage} from './pixel-icons.js?v=181';
+import {GIVERS} from './quest-content.mjs?v=181';
+import {openQuestLog,talkHTML,badgeToastHTML,ensureQuestLogCss} from './quest-log.js?v=181';import {portraitFor,tintFor} from './people-portraits.mjs?v=181';
+import {makeChibiCharacter} from './chibi-character.js?v=181';
+import {lookFromSeed} from './character-looks.mjs?v=181';
+import {makeSculptedHorse} from './horse-sculpt.js?v=181';
+import {inWater} from './world-content.mjs?v=181';
+import {LAKE} from './world-town.mjs?v=181';
+import {queueCoins} from './coin-collect.js?v=181';
+import {sfx,npcVoice,ambLoop} from './sfx.js?v=181';
 // v132: each quest giver's wordless voice (woman / man / kid) and a small per-person pitch, so everyone sounds a bit different.
 const WOMEN=new Set(['marigold','orla','ingrid','bea','dottie','sunita','jo','vi','cora','agnes','petra','ramona','flo','elsie','edda','delphine','wilma']);
 function voiceOf(d){const role=d.role||'',age=/\b(\d+|seven|eight|nine|ten|eleven|twelve)[- ]?(years?|year-old)|years old|twelve and/i.test(role);
@@ -20,7 +20,7 @@ function voiceOf(d){const role=d.role||'',age=/\b(\d+|seven|eight|nine|ten|eleve
   return {who:age?'kid':WOMEN.has(first)?'woman':/^[^,]*\b(boy|girl)\b/i.test(role)&&!/mum|dad|mother|father/i.test(role)?'kid':'man',rate:.92+(h%17)/100};}
 // Mood from what happens: thanks/rewards = happy, a question = question, a new quest or first hello = greet, else thinking.
 function moodOf(res,text){if(res.kind==='turnin'||res.kind==='receive')return 'happy';if(/\?/.test(text))return 'question';if(res.kind==='offer')return 'greet';if(res.kind==='reminder')return 'think';return /!/.test(text)?'greet':'think';}
-import {log as playLog} from './play-log.js?v=162';
+import {log as playLog} from './play-log.js?v=181';
 // Compass words for a direction on the map (map top = north = −z).
 const dirWord=(dx,dz)=>['north','north-east','east','south-east','south','south-west','west','north-west'][((Math.round(Math.atan2(dx,-dz)/(Math.PI/4))%8)+8)%8];
 
@@ -139,7 +139,7 @@ export function createWorldQuests({T,outdoors,groundY,prep=m=>m,tell,adventureUI
     for(const m of markers){if(m.type==='giver'){giverMarks.set(m.giverId,m.state);continue;}const k=keyOf(m);want.add(k);
       if(!live.has(k))live.set(k,build(m));else{const e=live.get(k);if(!(m.type==='follower'&&e.following))e.m=m;if(m.type!=='follower')e.g.position.set(m.x,groundY(m.x,m.z),m.z);}}
     for(const k of [...live.keys()])if(!want.has(k))drop(k);
-    for(const g of givers){const s=giverMarks.get(g.data.id),ic=GIVER_ICON[s];g.icon.visible=!!ic;if(ic&&g.mark!==s){g.icon.material.map=iconTexture(T,ic[0],ic[1],ic[2]);g.icon.material.needsUpdate=true;}g.mark=s;}
+    for(const g of givers){const s=giverMarks.get(g.data.id),ic=GIVER_ICON[s];g.icon.visible=!!ic&&scene?.g!==g;/* v177: no ! over the person you are talking to */if(ic&&g.mark!==s){g.icon.material.map=iconTexture(T,ic[0],ic[1],ic[2]);g.icon.material.needsUpdate=true;}g.mark=s;}
     paintPill();}
 
   // The pill under the top bar: the most urgent active quest and its clock, plus the Quest Log button.
@@ -159,49 +159,56 @@ export function createWorldQuests({T,outdoors,groundY,prep=m=>m,tell,adventureUI
   // (mouth, hands, weight shifts) while their words type out in a speech bubble drawn above their head; the quest card
   // and buttons appear in the same bubble once they finish. Tap the bubble to skip ahead. Walking away ends it.
   let scene=null;
-  function endTalk(){if(!scene)return;scene.el.remove();scene.g.icon.visible=scene.iconWas;scene=null;}
+  function endTalk(){if(!scene)return;scene.el.remove();host.classList.remove('ql-talking');scene.g.icon.visible=scene.iconWas;scene=null;}
   function talk(id,ctx){const g=giverById(id);if(!g)return;
-    if(scene?.g===g&&scene.typing){scene.shown=1e9;return;}
+    if(scene?.g===g&&(scene.typing||scene.el.classList.contains('has-more'))){scene.el.click();return;}
     endTalk();const prev=state,res=Q.talk(state,id,now(),ctx);state=res.state||state;
     if(res.kind==='turnin'||res.kind==='receive'){pay(res.reward??res.quest?.reward,res.quest?.title||'Quest');sfx('chime');playLog('quest',{id:res.quest?.id,done:true});celebrate(prev);}
     save();refresh();sfx('pop');
     {const v=voiceOf(g.data);npcVoice(v.who,moodOf(res,(res.lines||[]).join(' ')+' '+(res.text||'')),{rate:v.rate,delay:.15});}
-    const el=document.createElement('div');el.className='ql-say is-typing';el.setAttribute('role','dialog');el.setAttribute('aria-label',g.data.name+' says');
-    el.innerHTML=`<p class="ql-say-who">${g.data.name.replace(/[<&>"]/g,'')}</p>`+talkHTML(res,g.data)+'<button type="button" class="ql-say-x" aria-label="Done talking">×</button>';
-    const paras=[...el.querySelectorAll('.ql-bubble p')].filter(p=>!p.classList.contains('ql-who')),texts=paras.map(p=>p.textContent);paras.forEach(p=>p.textContent='');
+    // v176 ("a window pops up covering everything, I want it to be like a typical chat window"): a game dialogue box
+    // at the bottom of the screen. Portrait + name tag on its top edge, one line at a time (tap: finish the line, tap
+    // again: next line, ▼ shows there is more), then the quest card (one compact row) and the choices on the last line.
+    const mood=moodOf(res,(res.lines||[]).join(' ')+' '+(res.text||'')),pic=portraitFor(g.data.id,mood),nm=g.data.name.replace(/[<&>"]/g,'');
+    const el=document.createElement('div');el.className='ql-say ql-vn is-typing';el.setAttribute('role','dialog');el.setAttribute('aria-label',nm+' says');
+    el.innerHTML=`<div class="ql-face${pic?' has-pic':''}" style="--tint:${tintFor(g.data.id)}" aria-hidden="true">${pic?`<img src="${pic}" alt="">`:`<span>${nm.replace(/^(Grandpa|Granny|Farmer|Mayor|Nurse|Auntie|Skipper|Keeper|Coach|Ranger|Professor) /,'')[0]}</span>`}</div>`
+      +`<p class="ql-say-who">${nm}</p>`+talkHTML(res,g.data)+'<span class="ql-next" aria-hidden="true">▼</span><button type="button" class="ql-say-x" aria-label="Done talking">×</button>';
+    el.querySelector('.ql-face img')?.addEventListener('error',e=>{const f=e.target.parentElement;f.classList.remove('has-pic');f.innerHTML=`<span>${nm[0]}</span>`;});
+    const paras=[...el.querySelectorAll('.ql-bubble p')].filter(p=>!p.classList.contains('ql-who')),texts=paras.map(p=>p.textContent);paras.forEach(p=>{p.textContent='';p.hidden=true;});
     el.querySelector('.ql-bubble .ql-who, .ql-bubble > b, .ql-bubble > strong')?.remove();
     // v108 (Yoshi: “told to look near the apple orchard but I didn't know where that was”): every quest bubble says
     // where the place is from here (name, distance, direction), and once you say yes the compass at the top points there.
     {const q=res.quest&&Q.getQuest(res.quest.id),r=q&&state.run[q.id],t=q&&Q.targetOf(q,r);
-      if(t&&res.kind!=='turnin'&&res.kind!=='receive'&&Math.hypot(t.x-g.data.x,t.z-g.data.z)>12){const w=document.createElement('p');w.className='ql-where';
-        w.innerHTML=`<span aria-hidden="true">📍</span> ${esc(t.label||'There')} · ${Math.round(Math.hypot(t.x-ctx.x,t.z-ctx.z))} m ${dirWord(t.x-ctx.x,t.z-ctx.z)}`+(res.kind==='offer'?'<small>Say yes and the arrow at the top shows the way.</small>':'');
-        (el.querySelector('.ql-actions')||el).before(w);}}
-    host.appendChild(el);
-    scene={g,el,ctx,paras,texts,total:texts.reduce((n,t)=>n+t.length,0),shown:0,t0:performance.now(),typing:true,iconWas:g.icon.visible,px:ctx.x,pz:ctx.z};g.icon.visible=false;
+      if(t&&res.kind!=='turnin'&&res.kind!=='receive'&&Math.hypot(t.x-g.data.x,t.z-g.data.z)>12){const w=document.createElement('span');w.className='ql-where';
+        w.innerHTML=`📍 ${esc(t.label||'There')} · ${Math.round(Math.hypot(t.x-ctx.x,t.z-ctx.z))} m ${dirWord(t.x-ctx.x,t.z-ctx.z)}`;
+        (el.querySelector('.ql-qcard .ql-meta')||el.querySelector('.ql-actions')||el).append(w);}}
+    host.appendChild(el);host.classList.add('ql-talking');
+    scene={g,el,ctx,paras,texts,page:0,shown:0,t0:performance.now(),typing:true,iconWas:g.icon.visible,px:ctx.x,pz:ctx.z};g.icon.visible=false;
+    if(paras[0])paras[0].hidden=false;else{scene.typing=false;el.classList.remove('is-typing');}
     el.addEventListener('pointerdown',e=>e.stopPropagation());
-    el.addEventListener('click',e=>{if(scene?.el===el&&scene.typing&&!e.target.closest('button'))scene.shown=1e9;});
+    el.addEventListener('click',e=>{const s=scene;if(s?.el!==el||e.target.closest('button'))return;
+      if(s.typing&&s.shown<s.texts[s.page].length){s.shown=1e9;return;}
+      if(s.page<s.paras.length-1){s.paras[s.page].hidden=true;s.page++;s.paras[s.page].hidden=false;s.shown=0;s.t0=performance.now();s.typing=true;el.classList.remove('has-more');sfx('pop',{vol:.35});}});
     el.querySelector('.ql-say-x').onclick=endTalk;
     el.querySelectorAll('[data-quest-action]').forEach(b=>b.onclick=()=>{const act=b.dataset.questAction;
       if(act==='accept'){const before=state;const r=Q.accept(state,b.dataset.quest,now(),ctx);state=r?.state||before;if(r&&r.ok===false){endTalk();tell({full:'You already have 3 quests on the go. Finish one first!','needs-horse':'You’ll need your horse for this one.',gone:'They’ve gone home for today.',tomorrow:'See them again tomorrow.'}[r.reason]||'Not right now.',4);return;}save();refresh();sfx('buckle');playLog('quest',{id:b.dataset.quest,accepted:true});
         const a=Q.activeList(state,now()).find(x=>x.id===b.dataset.quest);onAccept(a);tell([a?.title||'Quest',a?.todo,mmss(a?.secondsLeft||600)+' to go','follow the arrow at the top'].filter(Boolean).join(' · '),6);}
       endTalk();});
     g.group.rotation.y=Math.atan2(ctx.x-g.data.x,ctx.z-g.data.z);}
-  // Types the words out (about 34 letters a second) and keeps the bubble pinned above the speaker's head on screen.
+  // Types the current line out (about 34 letters a second). v176: the box sits at the bottom; it no longer follows the head.
   const _v=new T.Vector3();
   function stepTalk(dt,p){if(!scene)return;const s=scene;s.px=p.x;s.pz=p.z;
     if(Math.hypot(p.x-s.g.data.x,p.z-s.g.data.z)>7||p.area!=='outdoor'){endTalk();return;}
-    if(s.typing){s.shown=Math.max(s.shown,(performance.now()-s.t0)/1000*34);let left=Math.floor(s.shown);s.paras.forEach((el,i)=>{const t=s.texts[i],n=Math.max(0,Math.min(t.length,left));if(el.textContent.length!==n)el.textContent=t.slice(0,n);left-=t.length;});
-      if(s.shown>=s.total){s.typing=false;s.el.classList.remove('is-typing');s.el.querySelector('.ql-btn.is-main')?.focus({preventScroll:true});}}
-    if(!camera)return;const sc=s.g.kid?.78:1;_v.set(s.g.data.x,s.g.group.position.y+2.2*sc,s.g.data.z).project(camera);
-    const W=host.clientWidth,H=host.clientHeight,bw=s.el.offsetWidth,bh=s.el.offsetHeight;let x=(_v.x*.5+.5)*W,y=(-_v.y*.5+.5)*H;
-    const left=Math.max(8,Math.min(W-bw-8,x-bw/2)),top=Math.max(8,Math.min(H-bh-8,y-bh-14));s.el.style.transform=`translate(${left|0}px,${top|0}px)`;s.el.style.setProperty('--tail',Math.max(22,Math.min(bw-22,x-left))+'px');
-    s.el.classList.toggle('no-tail',y-bh-14<8);}
+    if(s.typing){s.shown=Math.max(s.shown,(performance.now()-s.t0)/1000*34);const el=s.paras[s.page],t=s.texts[s.page],n=Math.min(t.length,Math.floor(s.shown));if(el.textContent.length!==n)el.textContent=t.slice(0,n);
+      if(n>=t.length){s.typing=false;const more=s.page<s.paras.length-1;s.el.classList.toggle('has-more',more);if(!more){s.el.classList.remove('is-typing');s.el.querySelector('.ql-btn.is-main')?.focus({preventScroll:true});}else s.typing=false;}}}
   // The talk camera (v109, Yoshi: “over the shoulder of the horse, behind the back of the rider, looking down at the NPC,
   // like most games”): it sits behind you and a little to one side, above your head (higher when you ride), and looks
   // down past your shoulder at the speaker. me = {x,z,y: your ground height, mounted, scale: your horse's size}.
   // The shoulder side is the one with fewer horses in the way; it is kept for the whole chat.
-  const _f=new T.Vector3(),_d=new T.Vector3(),_side=new T.Vector3();
-  function talkView(blockers=[],me=null){if(!scene)return null;const g=scene.g,sc=g.kid?.78:1;_f.set(g.data.x,g.group.position.y+1.95*sc,g.data.z);
+  const _f=new T.Vector3(),_d=new T.Vector3(),_side=new T.Vector3(),_hz=new T.Vector3();
+  function talkView(blockers=[],me=null){if(!scene)return null;const g=scene.g,sc=g.kid?.78:1;
+    // v177: the horse a villager is brushing (act 'brush') counts as a blocker too, so the camera takes the shoulder that keeps it out of the way.
+    if(g.horse&&scene.side==null){g.horse.root.getWorldPosition(_hz);blockers=[...blockers,{x:_hz.x,z:_hz.z,r:1.9}];}_f.set(g.data.x,g.group.position.y+1.95*sc,g.data.z);
     const px=me?.x??scene.px,pz=me?.z??scene.pz,py=me?.y??g.group.position.y,mounted=!!me?.mounted,hs=me?.scale||1;
     _d.set(g.data.x-px,0,g.data.z-pz);if(_d.lengthSq()<1e-4)_d.set(-Math.sin(g.group.rotation.y),0,-Math.cos(g.group.rotation.y));_d.normalize();
     const tall=(host.clientHeight||1)>(host.clientWidth||1),back=mounted?2.8+1.3*hs:(tall?2.7:2.2),shoulder=mounted?1.7:.75,up=mounted?2.9+2.1*hs:(tall?3.0:2.6);
@@ -211,8 +218,8 @@ export function createWorldQuests({T,outdoors,groundY,prep=m=>m,tell,adventureUI
     _side.set(_d.z,0,-_d.x).multiplyScalar(scene.side);
     const pos=new T.Vector3(px,py+up,pz).addScaledVector(_d,-back).addScaledVector(_side,shoulder);
     // Aim at the speaker's chest, nudged away from your shoulder so you frame one side and they stand clear of you.
-    // On a phone the bubble fills the top half, so aim above their head: they stand in the lower half, under it.
-    const look=new T.Vector3(g.data.x,g.group.position.y+(mounted?(tall?3.0:1.9):(tall?2.35:1.6))*sc,g.data.z).addScaledVector(_side,mounted?.6:.3);
+    // v176: the talk box is at the bottom now, so aim lower: the speaker stands in the upper half, clear of the box.
+    const look=new T.Vector3(g.data.x,g.group.position.y+(mounted?(tall?1.5:1.4):(tall?1.0:1.2))*sc,g.data.z).addScaledVector(_side,mounted?.6:.3);
     return {pos,look,face:_f.clone()};}
 
   let logH=null;const closeLog=()=>{logH?.close();logH=null;};
@@ -264,7 +271,7 @@ export function createWorldQuests({T,outdoors,groundY,prep=m=>m,tell,adventureUI
   // v107 (Yoshi: “make it easier to chat with them”): a tap anywhere near a person on screen counts, not only a tap
   // right on their thin body. Measures the tap's distance to the line from their feet to their head, in screen pixels.
   const _pa=new T.Vector3(),_pb=new T.Vector3();
-  function pick(cx,cy,rect,maxD=45){if(!camera)return null;let best=null,bd=1e9;
+  function pick(cx,cy,rect,maxD=70){if(!camera)return null;let best=null,bd=1e9;
     for(const g of givers){if(!g.group.visible)continue;const q=g.group.position,sc=g.kid?.78:1;if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>maxD)continue;
       _pa.set(q.x,q.y+.15*sc,q.z).project(camera);_pb.set(q.x,q.y+1.95*sc,q.z).project(camera);if(_pa.z>1||_pb.z>1)continue;
       const ax=rect.left+(_pa.x+1)/2*rect.width,ay=rect.top+(1-_pa.y)/2*rect.height,bx=rect.left+(_pb.x+1)/2*rect.width,by=rect.top+(1-_pb.y)/2*rect.height;

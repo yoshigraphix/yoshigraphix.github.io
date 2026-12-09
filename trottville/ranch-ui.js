@@ -2,15 +2,16 @@
 // the bell. Logic lives in ranch.mjs; this file draws it. horselandia.js loads it once and asks it for page
 // HTML; buttons here use data-ranch="…" (never data-action / data-route / data-tab, which horselandia's
 // global click handler owns). Device-only for now: the shared market and coins move to Supabase later.
-import * as R from './ranch.mjs?v=162';
-import {iconHTML} from './pixel-icons.js?v=162';
-import * as Coins from './coin-collect.js?v=162';
-import {loadWallet,saveWallet,coinHTML} from './character-looks.mjs?v=162';
-import * as F from './friends.js?v=162';
-import {GROUPS,sizeLabel,wikiUrl,searchText} from './breeds.mjs?v=162';
-import {horsePortrait} from './horse-portrait.js?v=162';
-import {horseLook} from './horse-sculpt.js?v=162';
-import * as G from './riding.mjs?v=162';
+import * as R from './ranch.mjs?v=181';
+import {iconHTML} from './pixel-icons.js?v=181';
+import * as Coins from './coin-collect.js?v=181';
+import {tourStart} from './tour.mjs?v=181';
+import {loadWallet,saveWallet,coinHTML} from './character-looks.mjs?v=181';
+import * as F from './friends.js?v=181';
+import {GROUPS,sizeLabel,wikiUrl,searchText} from './breeds.mjs?v=181';
+import {horsePortrait} from './horse-portrait.js?v=181';
+import {horseLook} from './horse-sculpt.js?v=181';
+import * as G from './riding.mjs?v=181';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -68,22 +69,24 @@ const starterLook=breedId=>horseLook(pickSeed+':'+breedId);
 const starterHorse=(breedId,coat)=>({id:'starter-'+breedId,name:'Your horse',breedId,coat,size:R.breedOf(breedId).size,look:starterLook(breedId)});
 const shotKey=id=>id+':'+pickSeed;
 // v154: five stat bars (ranch.mjs horseStats). Low to start; they grow with levels and trust.
-function statBars(st,cls=''){return `<div class="rn-sbars ${cls}" aria-label="Stats">${R.STAT_NAMES.map(([k,label])=>`<div class="rn-stat"><span>${label}</span><div class="rn-stat-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st[k]}"><i class="rn-st-${k}" style="width:${st[k]}%"></i></div><b>${st[k]}</b></div>`).join('')}</div>`;}
+// Overnight 2026-12-09: the five stats out of 10 (ranch.mjs stats10): Jumping, Speed, Energy, Luck, Prestige.
+function statBars(st,cls=''){return `<div class="rn-sbars ${cls}" aria-label="Stats out of 10">${R.STAT10_NAMES.map(([k,label])=>`<div class="rn-stat"><span>${label}</span><div class="rn-stat-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${st[k]}"><i class="rn-st-${k}" style="width:${st[k]*10}%"></i></div><b>${st[k]}<small>/10</small></b></div>`).join('')}</div>`;}
+const starterStats=id=>R.stats10({breedId:id,xp:0,free:true,id:'starter-pick-'+id},{bond:G.STARTER_TRUST/G.TAME_AT*100});
 // v154: the (i) on each first-horse card: a short read about that breed.
-function openBreedInfo(id){const b=R.breedOf(id),st=R.horseStats({breedId:id,xp:0},{bond:G.STARTER_TRUST/G.TAME_AT*100});
+function openBreedInfo(id){const b=R.breedOf(id),st=starterStats(id);
   openSheet(`About the ${b.name}`,`<div class="rn-binfo"><p class="rn-binfo-trait">${esc(b.trait)}</p><p>${esc(b.fact)}</p>
   <dl><dt>Comes from</dt><dd>${esc(b.origin)}</dd><dt>Size</dt><dd>${esc(sizeLabel(b.size))}</dd><dt>Real horses cost</dt><dd>about $${fmt(b.usd)}</dd></dl>
-  <h3>Starting stats</h3>${statBars(st)}<p class="small">Every stat grows as your horse levels up and trusts you more.</p>
+  <h3>Starting stats</h3>${statBars(st)}<p class="small">Jumping, Speed and Energy grow as your horse trains. Prestige grows with rosettes, likes and friends. A 10 in every stat is very rare!</p>
   <div class="rn-binfo-go"><button type="button" class="primary" data-ranch="breedpick" data-v="${esc(id)}">Pick the ${esc(b.name)}</button><a href="${wikiUrl(b)}" target="_blank" rel="noopener noreferrer" class="text-button">Read more on Wikipedia ↗</a></div></div>`,'rn-binfo-sheet');}
-export function starterPage(){const b=R.breedOf(pickBreed),free=R.starterCoat(pickBreed),hint=['Maple','Biscuit','Juniper','Clover','Hazel'][NAME_HINT];
+export function starterPage(){const b=R.breedOf(pickBreed),free=R.starterCoat(pickBreed),hint=['Maple','Biscuit','Juniper','Clover','Pepper'][NAME_HINT];
   // v153: one calm screen for a brand-new player (Yoshi: "I was so lost"). No app bars (body.rn-adopt), no locked colours,
   // no rider switch, no shuffle. Pick (3 cards) → name → one button.
   return `<section class="rn-starter rn-adopt-page"><header class="rn-ad-head"><h1>Meet your first horse</h1><p>Tap a horse to pick it. Your first horse is free, and so is their food.</p></header>
   <div class="rn-pick-3d" id="rn-viewer-slot"><span class="rn-pick-wait" aria-hidden="true"></span></div>
-  <div class="rn-ad-name"><div><b>${esc(b.name)}</b><small>${esc(free.coatName)} · ${esc(R.STARTERS.find(x=>x.id===pickBreed)?.trait||'')}</small></div><span aria-hidden="true">↻ Drag to turn</span></div>
-  ${statBars(R.horseStats({breedId:pickBreed,xp:0},{bond:G.STARTER_TRUST/G.TAME_AT*100}),'rn-ad-stats')}
+  <div class="rn-ad-name"><div><b>${esc(b.name)}</b><small>${esc(b.starterName||free.coatName)} · ${esc(b.starterBlurb||b.trait||'')}</small></div><span aria-hidden="true">↻ Drag to turn</span></div>
+  ${statBars(starterStats(pickBreed),'rn-ad-stats')}
   <div class="rn-ad-step"><i>1</i>Pick your horse</div>
-  <div class="rn-breeds" role="radiogroup" aria-label="Pick your horse">${R.STARTERS.map(s=>`<div class="rn-breed-card"><button type="button" role="radio" aria-checked="${s.id===pickBreed}" data-ranch="breed" data-v="${s.id}"><img data-shot="${s.id}" src="${shots.get(shotKey(s.id))||BLANK}" alt=""><b>${esc(s.name)}</b></button><button type="button" class="rn-info" data-ranch="breedinfo" data-v="${s.id}" aria-label="About the ${esc(s.name)}">i</button></div>`).join('')}</div>
+  <div class="rn-breeds" role="radiogroup" aria-label="Pick your horse">${R.STARTERS.map(s=>`<div class="rn-breed-card"><button type="button" role="radio" aria-checked="${s.id===pickBreed}" data-ranch="breed" data-v="${s.id}"><img data-shot="${s.id}" src="${shots.get(shotKey(s.id))||BLANK}" alt=""><b>${esc(s.starterName||s.name)}</b><small>${esc(s.name)}</small></button><button type="button" class="rn-info" data-ranch="breedinfo" data-v="${s.id}" aria-label="About the ${esc(s.name)}">i</button></div>`).join('')}</div>
   <label class="rn-ad-step rn-name" for="rn-name"><span><i>2</i>Give them a name</span><input id="rn-name" maxlength="20" value="${esc(pickName)}" placeholder="${esc(hint)}" autocomplete="off" enterkeyhint="done"></label>
   <button type="button" class="primary rn-big" data-ranch="start" data-hint="${esc(hint)}">Bring ${esc(pickName.trim()||hint)} home</button></section>`;}
 // Called after the starter page is drawn: put the live 3D horse in its slot (kept across re-draws).
@@ -97,7 +100,7 @@ export function mountStarter(){const slot=document.getElementById('rn-viewer-slo
     for(const s of R.STARTERS)if(!shots.has(shotKey(s.id))){shots.set(shotKey(s.id),viewer.snapshot(starterHorse(s.id,R.starterCoat(s.id))));}
     document.querySelectorAll('[data-shot]').forEach(img=>{img.src=shots.get(shotKey(img.dataset.shot));});};
   if(viewer)return show();
-  if(!viewerLoading)viewerLoading=import('./horse-viewer.js?v=162').then(m=>{viewer=m.createHorseViewer({horse:starterHorse(pickBreed,lookCoat()),label:'Your first horse. Drag to turn.'});viewerLoading=null;}).catch(()=>{viewerLoading=null;});
+  if(!viewerLoading)viewerLoading=import('./horse-viewer.js?v=181').then(m=>{viewer=m.createHorseViewer({horse:starterHorse(pickBreed,lookCoat()),label:'Your first horse. Drag to turn.'});viewerLoading=null;}).catch(()=>{viewerLoading=null;});
   viewerLoading?.then(()=>{if(document.getElementById('rn-viewer-slot'))mountStarter();});}
 export function disposeStarter(){viewer?.dispose();viewer=null;}
 
@@ -115,7 +118,7 @@ export function stablePage(){const now=Date.now(),w=loadWallet(),herd=ranch.herd
   ${herd.length>6?`<div class="rn-filters"><div role="group" aria-label="Show">${[['all','All'],['hungry','Needs food'],['vet','Needs the vet']].map(([k,l])=>`<button type="button" data-ranch="filter" data-v="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div>${herd.length>12?`<input type="search" id="rn-search" placeholder="Find a horse" value="${esc(search)}" aria-label="Find a horse">`:''}</div>`:''}
   ${barnPanel(now)}
   <div class="rn-herd">${list.map(h=>`<article class="rn-card"><button type="button" class="rn-card-main" data-horse="${esc(h.id)}" aria-label="Visit ${esc(h.name)}"><img src="${portrait(h)}" alt=""><div><b>${esc(h.name)}${h.free?' <span class="rn-tag">Free</span>':''}${R.withMum(h,now)?' <span class="rn-tag">🍼 With mum</span>':h.pasture?' <span class="rn-tag rn-tag-pasture">🌾 Pasture</span>':''}</b><small>${esc(h.breed)} · ${R.ageText(R.ageMonths(h,now))}</small>${chip(h,now)}${G.isTamed(h)?(h.loaner?'':`<span class="rn-cond rn-trust" title="${G.trustWord(trustOfHorse(h.id))}">💞 Trust ${trustOfHorse(h.id)}%</span>`):`<span class="rn-cond rn-trust">🤝 Taming ${G.tamePct(h)}%</span>`}${h.retired?'<span class="rn-cond rn-age">🌾 Retired</span>':R.ageMonths(h,now)<G.RIDE_AT?'<span class="rn-cond rn-age">🍼 Foal</span>':''}</div></button>
-    ${statBars(R.horseStats(h,{bond:G.isTamed(h)?trustOfHorse(h.id):G.tamePct(h),tamed:G.isTamed(h)}),'rn-card-stats')}<div class="rn-card-foot">${h.pasture&&!R.withMum(h,now)?`<button type="button" class="rn-mini" data-ranch="stallin" data-v="${esc(h.id)}">🏠 Bring into a stall</button>`:''}${xpBar(h)}${restLine(h)}${R.condition(h,now).id==='unwell'?`<button type="button" class="rn-mini" data-ranch="vet" data-v="${esc(h.id)}">🩺 Vet</button>`:(h.lastFed??-1)<R.dayNo(now)?`<button type="button" class="rn-mini" data-ranch="feed" data-v="${esc(h.id)}">🥕 Feed</button>`:''}</div></article>`).join('')||'<p class="small">No horses match.</p>'}</div>
+    ${statBars(R.stats10(h,{bond:G.isTamed(h)?trustOfHorse(h.id):G.tamePct(h),tamed:G.isTamed(h),ranch}),'rn-card-stats')}<div class="rn-card-foot">${h.pasture&&!R.withMum(h,now)?`<button type="button" class="rn-mini" data-ranch="stallin" data-v="${esc(h.id)}">🏠 Bring into a stall</button>`:''}${xpBar(h)}${restLine(h)}${R.condition(h,now).id==='unwell'?`<button type="button" class="rn-mini" data-ranch="vet" data-v="${esc(h.id)}">🩺 Vet</button>`:(h.lastFed??-1)<R.dayNo(now)?`<button type="button" class="rn-mini" data-ranch="feed" data-v="${esc(h.id)}">🥕 Feed</button>`:''}</div></article>`).join('')||'<p class="small">No horses match.</p>'}</div>
   <p class="local-label">Horse time moves faster here: 1 real day = 1 horse month. A horse left without food gets hungry, then run-down, and after 3 days needs the vet. Your herd, food and Trotties are saved on this device for now. <button type="button" class="text-button muted" data-ranch="reset">Start over as a new player</button></p>`;}
 
 export function profileExtras(h){const now=Date.now(),c=R.condition(h,now),b=R.breedOf(h.breedId);
@@ -126,8 +129,8 @@ export function profileExtras(h){const now=Date.now(),c=R.condition(h,now),b=R.b
 
 // ---------- Age and retirement (riding.mjs) ----------
 function ageBlock(h,now){const m=R.ageMonths(h,now);
-  if(h.retired)return `<div class="rn-tack rn-age-box"><b>🌾 Retired to the pasture</b><small>${esc(h.name)} grazes the pasture, so no meals are needed. Pet, brush and give treats any time. Retired horses don’t race.</small></div>`;
-  if(m<G.RIDE_AT){const d=G.RIDE_AT-m;return `<div class="rn-tack rn-age-box"><b>🍼 Foal</b><small>Too young to ride until 2 years old: ${d} ${d===1?'day':'days'} to go. Caring for ${esc(h.name)} now builds taming for later.</small></div>`;}
+  if(h.retired)return `<div class="rn-tack rn-age-box"><b>🌾 Retired to the pasture</b><small>${esc(h.name)} grazes the pasture, so no meals are needed, and stops getting older there (a little grey now). Pet, brush and give treats any time. Retired horses don’t race.</small></div>`;
+  if(m<G.RIDE_AT){const d=G.RIDE_AT-m;return `<div class="rn-tack rn-age-box"><b>🍼 Baby foal</b><small>Small and bouncy for one special week! Grown and ready to ride in ${d} ${d===1?'day':'days'}. Brush and pet ${esc(h.name)} to make them jump for joy, and to build taming for later.</small></div>`;}
   if(G.canRetire(h,now))return `<div class="rn-tack rn-age-box"><b>🌟 Senior · ${Math.floor(m/12)} years old</b><small>A touch slower now, but gets their breath back well. ${esc(h.name)} can retire to the pasture whenever you like.</small><button type="button" class="secondary" data-ranch="retire" data-v="${esc(h.id)}">Retire to the pasture</button></div>`;
   if(R.ageBand(m)==='senior')return `<div class="rn-tack rn-age-box"><b>🌟 Senior</b><small>A touch slower now, but gets their breath back well. Too tired for races and shows from 15. At 20 they can retire to the pasture.</small></div>`;
   const y=G.competeYearsLeft(h,now);if(y<=3)return `<div class="rn-tack rn-age-box"><b>🏆 ${y} ${y===1?'year':'years'} of shows left</b><small>From 15 a horse is too tired for races and shows (that’s ${G.COMPETE_MAX-m} real days). Enter the big ones while you can!</small></div>`;
@@ -153,14 +156,14 @@ export function openTack(id){const h=horse(id);if(!h)return;const w=loadWallet()
   const icon=p=>p==='shoes'?iconHTML(G.SHOES.icon,G.SHOES.px):iconHTML(G.TACK[p].icon,G.TACK[p].px);
   // Starter Kit (note #43): sold, not Complimentary. Until you own one, Otis shows only the kit (A); short on Trotties,
   // he lends his old tack or pays for odd jobs (C).
-  const need=G.kitNeeds(h),K=G.STARTER_KIT,first=!kitDone(),broke=w.coins<K.price,jobs=jobsLeft();
+  const need=G.kitNeeds(h),first=!kitDone(),K={...G.STARTER_KIT,price:G.kitPrice?G.kitPrice({first}):G.STARTER_KIT.price},broke=w.coins<K.price,jobs=jobsLeft();
   const kitList=['saddle','bridle','shoes'].map(p=>`<li><span aria-hidden="true">${icon(p)}</span><b>${esc(G.pieceName(p))}</b>${need.includes(p)?(t[p]==='loan'?'<em>On loan</em>':''):'<em>✓ On</em>'}</li>`).join('');
   const net=broke&&need.length?`<div class="rn-net"><h4>Short on Trotties?</h4><p class="small">You have ${fmt(w.coins)} 🪙. The kit is ${fmt(K.price)} 🪙.</p>
       ${miss.length?`<button type="button" class="secondary full" data-ranch="tackloan" data-v="${esc(h.id)}">🐴 Borrow Otis’s old tack · free, slower</button>`:''}
       <button type="button" class="secondary full" data-ranch="oddjob" data-v="${esc(h.id)}" ${jobs?'':'aria-disabled="true"'}>🧹 ${jobs?`Odd job for Otis · +${G.ODD_JOB.pay} 🪙 (${jobs} left today)`:'No more odd jobs today. Come back tomorrow!'}</button></div>`:'';
-  const comp=need.length?`<section class="rn-tack-shop rn-comp rn-kit"><h3>${K.icon} ${K.name} <small>${fmt(K.price)} 🪙</small></h3>
+  const comp=need.length?`<section class="rn-tack-shop rn-comp rn-kit"><h3>${K.icon} ${K.name} <small>${K.price?fmt(K.price)+' 🪙':'Free with your first horse'}</small></h3>
     <p class="small">${esc(K.blurb)} You get all three:</p><ul class="rn-comp-list">${kitList}</ul>
-    <button type="button" class="primary full" data-ranch="kitbuy" data-v="${esc(h.id)}" ${broke?`aria-disabled="true" data-why="You need ${fmt(K.price-w.coins)} more Trotties. Odd jobs and games pay Trotties."`:''}>Buy the ${K.name} · ${fmt(K.price)} 🪙</button>
+    <button type="button" class="primary full" data-ranch="kitbuy" data-v="${esc(h.id)}" ${broke?`aria-disabled="true" data-why="You need ${fmt(K.price-w.coins)} more Trotties. Odd jobs and games pay Trotties."`:''}>${K.price?`Buy the ${K.name} · ${fmt(K.price)} 🪙`:`Get your free ${K.name}`}</button>
     ${miss.length?`<p class="small">${esc(h.name)} needs tack before you can ride out.</p>`:''}${net}</section>`:'';
   if(first&&need.length){const s=openSheet(`Tack for ${h.name}`,`${comp}<p class="small rn-kit-first">🔒 Get your ${K.name} first. Then the rest of Otis’s shop opens: colour saddles, bridles and better horseshoes.</p>`,'rn-full');s.dataset.kind='tack';s.dataset.horse=id;enterFull();return;}
   const piece=p=>{const cur=t[p],up=G.upgraded(cur),cost=up?0:G.TACK[p].price;
@@ -187,10 +190,11 @@ function oddJob(id){const left=jobsLeft();if(!left){toast('No more odd jobs toda
   try{localStorage.setItem(JOBS_KEY,JSON.stringify({day:today(),n:G.ODD_JOB.perDay-left+1}));}catch{}
   const w=loadWallet();saveWallet({...w,coins:w.coins+G.ODD_JOB.pay});Coins.paintCounters();window.dispatchEvent(new CustomEvent('trottcoins:change'));
   window.TrottAudio?.sfx('coin');toast(`🧹 ${JOBS[Math.floor(Math.random()*JOBS.length)]} Otis pays you ${G.ODD_JOB.pay} 🪙.`);openTack(id);}
-function buyKitFor(id){const h=horse(id);const res=G.buyStarterKit(h,loadWallet().coins);if(!res.ok){toast(res.short?`${res.reason}. You need ${fmt(res.short)} more: try an odd job for Otis!`:res.reason);return;}
-  spend(res.cost);set({...ranch,herd:ranch.herd.map(x=>x.id===id?R.fromPlain(res.horse):x)});window.TrottAudio?.sfx('fanfare');
+function buyKitFor(id){const h=horse(id),wasFirst=!kitDone();const res=G.buyStarterKit(h,loadWallet().coins,{first:wasFirst});if(!res.ok){toast(res.short?`${res.reason}. You need ${fmt(res.short)} more: try an odd job for Otis!`:res.reason);return;}
+  if(res.cost)spend(res.cost);set({...ranch,herd:ranch.herd.map(x=>x.id===id?R.fromPlain(res.horse):x)});window.TrottAudio?.sfx('fanfare');
   toast(G.isTamed(res.horse)?`🎒 Starter Kit on! ${h.name} has a saddle, bridle and horseshoes. Ride out whenever you like!`:`🎒 Starter Kit on! Keep taming ${h.name}, then ride out.`);
-  window.dispatchEvent(new CustomEvent('ranch:tack'));openTack(id);}
+  // First kit: close the sheet instead of reopening it on a wall of upgrades the player can't afford yet.
+  window.dispatchEvent(new CustomEvent('ranch:tack'));if(wasFirst){closeSheet?.();return;}openTack(id);}
 function loanFor(id){const h=horse(id);const res=G.borrowTack(h);if(!res.ok){toast(res.reason);return;}
   set({...ranch,herd:ranch.herd.map(x=>x.id===id?R.fromPlain(res.horse):x)});
   toast(`Otis lends ${h.name} his old tack. It’s worn, so you’ll be slower. Buy the Starter Kit when you can!`);window.dispatchEvent(new CustomEvent('ranch:tack'));openTack(id);}
@@ -210,10 +214,10 @@ const BUSY='.rn-sheet,.tc-sheet,.hp-panel,.hp-frame,.h3-sheet,.st-sheet,.pl-shee
 let giftWait=null;
 // v152b (2026-11-17, Yoshi picked A): a brand-new player's first day is for meeting their horse, so the gift doesn't pop up
 // on its own until the day after the save was made (never opened one yet). The bell/menu can still open it by hand.
-export function maybeStreak(){if(streakShown||giftWait)return;const w=loadWallet(),t=G.streakToday(w.streak);if(!t.claimable)return;
+export function maybeStreak({anywhere=false}={}){if(streakShown||giftWait)return;const w=loadWallet(),t=G.streakToday(w.streak);if(!t.claimable)return;
   if(w.streak?.last==null&&ranch?.createdAt&&G.dayNo(ranch.createdAt)>=G.dayNo())return;
   const tryOpen=()=>{if(streakShown||document.querySelector(BUSY))return false;giftWait?.disconnect();giftWait=null;
-    if(!G.streakToday(loadWallet().streak).claimable||!/^#?(home)?$/.test(location.hash))return true;streakShown=true;openStreak();sheet?.classList.add('rn-auto');return true;};
+    if(!G.streakToday(loadWallet().streak).claimable||(!anywhere&&!/^#?(home)?$/.test(location.hash)))return true;streakShown=true;openStreak();sheet?.classList.add('rn-auto');return true;};
   if(tryOpen())return;giftWait=new MutationObserver(tryOpen);giftWait.observe(document.body,{childList:true,subtree:true});}
 addEventListener('trottville:gift-later',()=>{if(sheet?.dataset.kind!=='streak')return;closeSheet();streakShown=false;queueMicrotask(maybeStreak);});
 export function openStreak(){const t=G.streakToday(loadWallet().streak);
@@ -523,7 +527,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ranch]');i
   if(k==='rider'){showRider=!showRider;window.dispatchEvent(new CustomEvent('ranch:change'));return;}
   if(k==='start'){const b=R.breedOf(pickBreed),name=(pickName.trim()||document.getElementById('rn-name')?.placeholder||'Maple').slice(0,20);
     {const bad=R.horseNameProblem(name);if(bad){toast(bad);const i=document.getElementById('rn-name');i?.focus();i?.select?.();return;}}
-    disposeStarter();set(R.startRanch(b.id,R.starterCoat(b.id),name,Date.now(),starterLook(b.id)));toast(`Welcome home, ${name}!`);location.hash='#home';return;}
+    disposeStarter();set(R.startRanch(b.id,R.starterCoat(b.id),name,Date.now(),starterLook(b.id)));tourStart();toast(`Welcome home, ${name}!`);location.hash='#home';return;}
   if(k==='filter'){filter=v;window.dispatchEvent(new CustomEvent('ranch:change'));return;}
   if(k==='store'){openStore();return;}
   if(k==='market'){openMarket();return;}

@@ -1,8 +1,8 @@
 // Saddle, bridle, reins and an anime jockey for the sculpted horse (horse-sculpt.js). Same toon ramp and
 // inverted-hull ink outline, so horse and rider read as one drawing. The rider sits on horse.body, so it rides the
 // horse's bob and pitch for free; update() adds the jockey's forward fold and keeps the reins taut.
-import {makeChibiCharacter} from './chibi-character.js?v=162';
-import {lookFromSeed} from './character-looks.mjs?v=162';
+import {makeChibiCharacter} from './chibi-character.js?v=181';
+import {lookFromSeed} from './character-looks.mjs?v=181';
 // Tack Packs (#31): one small canvas texture per pattern + colour pair, shared by every horse that wears it.
 const TEXC=new Map();
 export function packTex(T,pat,a,b){const k=pat+a+b;if(TEXC.has(k))return TEXC.get(k);const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
@@ -95,7 +95,7 @@ export function addTackAndRider(T,horse,opt={}){
   // The rider is one size on every horse: undo the horse's scale, so a small pony makes the rider look big
   // (cute) instead of shrinking them. On bigger horses keep the full width so the legs still clear the barrel.
   const hs=horse.scale||1,rider=new T.Group();rider.position.set(0,2.2,-.12);rider.scale.set(Math.max(1,hs)/hs,1/hs,1/hs);B.add(rider);added.push(rider);
-  const RS=.98,character=makeChibiCharacter(T,opt.look||lookFromSeed('rider'),{outline:.016,fullLight:!!opt.fullLight});
+  const RS=.98,character=makeChibiCharacter(T,opt.look||lookFromSeed('rider'),{outline:.016,fullLight:!!opt.fullLight,showHair:!!opt.showHair});
   character.root.scale.setScalar(RS);character.root.position.y=character.seatOffset()*RS;rider.add(character.root);
   const hands=character.hands;
   // ---- Reins: two thin rods re-aimed every frame from the bit rings to the hands ----
@@ -103,12 +103,18 @@ export function addTackAndRider(T,horse,opt={}){
   const reins=[0,1].map(()=>{const m=new T.Mesh(reinGeo,toon(bridle));horse.root.add(m);added.push(m);return m;});
   const a=new T.Vector3(),b=new T.Vector3();
 
-  let clock=0;
+  let clock=0,seat=0,bodyY=0;
   function update(dt,{jumpT=-1,speed=0,steer=0}={}){
     clock+=dt;for(const f of gearUpd)f(clock,speed);
     // Two-point seat: more fold at speed, deepest over the fence.
     const air=jumpT>=0?Math.sin(Math.PI*Math.min(1,jumpT/.8)):0;
-    character.update(dt,{pose:'ride',speed,air,steer});rider.position.y=2.2+.05*air/hs;
+    // v168: the seat eases into a new gait (like the horse's own gait blend) instead of snapping the lean each change.
+    seat=dt>0?seat+(speed-seat)*(1-Math.exp(-dt*4)):speed;
+    character.update(dt,{pose:'ride',speed:seat,air,steer});
+    // v171 (rider jitter, "shakes on a smooth horse"): a rider's knees and hips soak up the stride. The rider follows only
+    // the slow part of the body's bounce (65% of the quick part is absorbed) and stays more upright than the rocking back.
+    const by=B.position.y;bodyY=dt>0?bodyY+(by-bodyY)*(1-Math.exp(-dt*5)):by;
+    rider.position.y=2.2+.05*air/hs-.65*(by-bodyY);rider.rotation.x=-.5*B.rotation.x*(1-air);
     horse.root.updateMatrixWorld(true);
     for(let i=0;i<2;i++){
       horse.root.worldToLocal(hands[i].getWorldPosition(a));horse.root.worldToLocal(bits[i].getWorldPosition(b));

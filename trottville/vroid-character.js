@@ -5,8 +5,8 @@
 // The model loads once (async) and is cloned per person; until it has loaded, root is an empty group.
 // Root origin is between the feet, facing +z. Poses are bone rotations about the model's own axes (VRoid rest axes
 // are aligned with the world, see rot()).
-import {GLTFLoader} from './vendor/three-0.180.0/addons/loaders/GLTFLoader.js?v=162';
-import {normalizeLook,outfitOf,drawnSkin,drawnHair,hairModelOf} from './character-looks.mjs?v=162';
+import {GLTFLoader} from './vendor/three-0.180.0/addons/loaders/GLTFLoader.js?v=181';
+import {normalizeLook,outfitOf,drawnSkin,drawnHair,hairModelOf} from './character-looks.mjs?v=181';
 
 const SIZE=1.25;            // game units per metre: the old chibi stood ≈2.0 units, the girl is 1.6 m
 const AGE=14;               // default age; look.height (−1…1) moves it 11…16 (the Me designer's Height slider)
@@ -95,9 +95,16 @@ const SHOES={tall:'tallboots',boots:'paddock',sneakers:'sneakers',shoes:'sneaker
 // People light (2026-11-12, v83): the VRoid shaders are unlit toon, so at night they glowed. Every material multiplies by
 // one shared colour the 3D world sets from the sky each frame (setPeopleLight); the character designer passes
 // opt.fullLight to keep its preview at full brightness.
-const PEOPLE={light:null,full:null};
+const PEOPLE={light:null,full:null,lamps:null,noLamps:null};
 export function setPeopleLight(c){if(PEOPLE.light)PEOPLE.light.value.copy(c);}
-export function resetPeopleLight(){if(PEOPLE.light)PEOPLE.light.value.setRGB(1,1,1);CROWD.clear();}
+export function resetPeopleLight(){if(PEOPLE.light)PEOPLE.light.value.setRGB(1,1,1);if(PEOPLE.lamps)for(const v of PEOPLE.lamps.value)v.w=0;CROWD.clear();}
+// v-gfx 2026-12-09: lanterns light people. The world's three real lamp lights (your lantern + the two nearest posts,
+// world-lanterns.js) are copied here each frame; every VRoid shader adds their warm light on the side facing them,
+// so at night faces and clothes catch the lamplight instead of only dimming. [x,y,z,strength] per light.
+export function setPeopleLamps(lights){if(!PEOPLE.lamps)return;lights.forEach((l,i)=>{const v=PEOPLE.lamps.value[i];if(v)v.set(l.position.x,l.position.y,l.position.z,l.intensity);});}
+const LAMP_GLSL=`uniform vec4 uLampP[3];varying vec3 vW;varying vec3 vWN;
+vec3 lampLight(){vec3 s=vec3(0.);vec3 n=normalize(vWN);for(int i=0;i<3;i++){vec3 d=uLampP[i].xyz-vW;float r=length(d)+1e-3;
+  float k=uLampP[i].w*.055*pow(clamp(1.-r/14.,0.,1.),2.);s+=k*(.3+.7*max(dot(n,d/r),0.));}return s*vec3(1.,.74,.44);}`;
 // v158: every person's skinned meshes are frustumCulled=false (a skinned mesh's box doesn't follow its pose), so everyone in the
 // whole world was drawn, and drawn again into the shadow map, every frame. The 3D world calls cullPeople once a frame: people
 // off screen or far away are hidden and skip their animation. Close ones behind the camera stay, their shadows can fall in view.
@@ -107,7 +114,7 @@ export function cullPeople(camera,scene){if(!THREE_T||!CROWD.size)return;if(!cul
   for(const p of CROWD){let top=p.root;while(top.parent)top=top.parent;if(top!==scene){p.hide(false);p.far(false);continue;}const e=p.root.matrixWorld.elements,d=Math.hypot(e[12]-c[12],e[13]-c[13],e[14]-c[14]);
     cullS.center.set(e[12],e[13]+1,e[14]);cullS.radius=CULL.r;p.hide(d>CULL.far||(d>CULL.near&&!cullF.intersectsSphere(cullS)));p.far(d>CULL.detail);}}
 export function makeVroidCharacter(T,rawLook,opt={}){
-  if(!PEOPLE.light){PEOPLE.light={value:new T.Color(1,1,1)};PEOPLE.full={value:new T.Color(1,1,1)};}
+  if(!PEOPLE.light){PEOPLE.light={value:new T.Color(1,1,1)};PEOPLE.full={value:new T.Color(1,1,1)};PEOPLE.lamps={value:[0,1,2].map(()=>new T.Vector4())};PEOPLE.noLamps={value:[0,1,2].map(()=>new T.Vector4())};}
   THREE_Q=THREE_Q||T.Quaternion;THREE_T=THREE_T||T;
   const look=normalizeLook(rawLook);let outfit=outfitOf(look),C=outfit.colors;
   const root=new T.Group();root.name='rider';
@@ -116,10 +123,10 @@ export function makeVroidCharacter(T,rawLook,opt={}){
   const arms=[new T.Object3D(),new T.Object3D()],legs=[new T.Object3D(),new T.Object3D()];
   const U={uSkin:{value:new T.Color(drawnSkin(look.skin))},uRefSkin:{value:new T.Color(1,1,1)},uHair:{value:new T.Color(drawnHair(look.skin,look.hairColor))},uEye:{value:new T.Color(look.eyeColor)},uRefEye:{value:new T.Color(1,1,1)},
     uLight:{value:new T.Vector3(.45,.75,.5).normalize()},uCut:{value:9},uTop:{value:new T.Color()},uBot:{value:new T.Color()}};
-  U.uDim=opt.fullLight?PEOPLE.full:PEOPLE.light;   // uCut: hair above this head-local height is clipped (helmet on)
+  U.uDim=opt.fullLight?PEOPLE.full:PEOPLE.light;U.uLampP=opt.fullLight?PEOPLE.noLamps:PEOPLE.lamps;   // uCut: hair above this head-local height is clipped (helmet on)
   const wear={top:TOP[outfit.top]||'tee',bottom:BOTTOM[outfit.bottom]||'breeches',shoes:SHOES[outfit.boots]||'sneakers'};
   const col={top:U.uTop.value.set(C.top),bottom:U.uBot.value.set(C.bottom),shoes:new T.Color(C.boots||'#2b2220'),helmet:new T.Color(C.hat||(outfit.hat==='helmet'?C.top:'#2b2b2b'))};
-  const mats=[],face=[],cloth={};let B=null,rest=null,model=null,hair=null,hairKey=hairModelOf(look.hair),helmetOn=false,disposed=false,AGE_S=HGT[AGE]/1.58,HA=null;
+  const mats=[],face=[],cloth={};let B=null,rest=null,model=null,hair=null,hairKey=opt.showHair?'long':hairModelOf(look.hair),helmetOn=false,disposed=false,AGE_S=HGT[AGE]/1.58,HA=null;
   let hipY=.87*AGE_S*SIZE;
   let fb=null,pose='stand',phase=0,wk=0,rn=0,rs=0,clock=0,blinkAt=2+Math.random()*3,blink=0,lastP={},tk=0,syl=0,vow=0,mouth=0,gest=0,gestAt=0,gL=0,gR=0,tgL=0,tgR=0,ak=0,actName=null,fidT=4+Math.random()*6,fid=null,fidP=0,wv=0;const VOW=['Fcl_MTH_A','Fcl_MTH_I','Fcl_MTH_U','Fcl_MTH_E','Fcl_MTH_O'];
 
@@ -137,7 +144,7 @@ export function makeVroidCharacter(T,rawLook,opt={}){
       else if(/FaceBrow/.test(mn)){o.material=toon('brow',map);o.renderOrder=3;}
       else o.visible=false;}
     B={};model.traverse(o=>{if(o.isBone)B[o.name.replace(/\./g,'')]=o;});
-    applyAge(ageOf(look));makeHair();
+    applyAge(ageOf(look));hairKey=wantHair();makeHair();
     B.handL?.add(hands[0]);B.handR?.add(hands[1]);hands.forEach(x=>x.position.set(0,0,0));
     dress();root.add(model);model.visible=!culled;update(0);}).catch(e=>{console.warn('VRoid rider failed to load; using the old figure',e);if(disposed||!opt.fallback)return;fb=opt.fallback();root.add(fb.root);
     fb.hands.forEach((h,i)=>{hands[i].parent?.remove(hands[i]);hands[i]=h;});});
@@ -149,6 +156,9 @@ export function makeVroidCharacter(T,rawLook,opt={}){
     const ch=1-Math.min(1,Math.max(0,(a-9)/7)),kc=ch*ch*(3-2*ch);
     model.traverse(o=>{const d=o.morphTargetDictionary;if(d&&d.Child!=null){o.morphTargetInfluences=o.morphTargetInfluences||[];o.morphTargetInfluences[d.Child]=kc;}});
     model.scale.setScalar(AGE_S*SIZE);const hr=a>=16?1:.90+.10*(a-8)/8;B.head.scale.setScalar(hr/AGE_S);}
+  // opt.showHair (the player's own rider, Yoshi 2026-12-01): long hair on foot to show it off, tucked short (bob) under the
+  // riding helmet; the helmet is riding-only for every outfit. Villagers keep their own style and outfit helmets.
+  function wantHair(){return opt.showHair?(helmetOn?'bob':'long'):hairModelOf(look.hair);}
   // hair: a tinted, alpha-cut clone of the chosen hair model (bob = CGTrader, long = Arisa, bun = hair1) on the head bone
   function makeHair(){if(!HA||!B)return;if(hair){hair.parent?.remove(hair);hair.traverse(o=>{if(o.isMesh){o.material.dispose();const i=mats.indexOf(o.material);if(i>=0)mats.splice(i,1);}});}
     if(!HA[hairKey])hairKey='bob';   // a stale cached hair file without the new styles still gets a rider
@@ -160,8 +170,9 @@ export function makeVroidCharacter(T,rawLook,opt={}){
     U.uSkin.value.set(drawnSkin(look.skin));U.uHair.value.set(drawnHair(look.skin,look.hairColor));U.uEye.value.set(look.eyeColor);
     wear.top=TOP[outfit.top]||'tee';wear.bottom=BOTTOM[outfit.bottom]||'breeches';wear.shoes=SHOES[outfit.boots]||'sneakers';
     col.top.set(C.top);col.bottom.set(C.bottom);col.shoes.set(C.boots||'#2b2220');col.helmet.set(C.hat||(outfit.hat==='helmet'?C.top:'#2b2b2b'));
-    hairKey=hairModelOf(look.hair);if(hairKey!==oldHair)makeHair();if(ageOf(look)!==oldAge||'height' in L)applyAge(ageOf(look));
-    const wantHelmet=pose==='ride'||outfit.hat==='helmet';helmetOn=wantHelmet;dress();}
+    helmetOn=pose==='ride'||(outfit.hat==='helmet'&&!opt.showHair);
+    hairKey=wantHair();if(hairKey!==oldHair)makeHair();if(ageOf(look)!==oldAge||'height' in L)applyAge(ageOf(look));
+    dress();}
   // Winter land (v117): puffy pieces swell the cloth along its normals in quilted rows; mittens sit on the hand bones.
   let mitts=null;
   function dress(){const X=outfit.extras||[],puff=id=>id===wear.top&&X.includes('puffy')?.028:id==='undertop'&&X.includes('puffy')?.024:id===wear.bottom&&X.includes('puffylegs')?.018:0;
@@ -183,7 +194,7 @@ export function makeVroidCharacter(T,rawLook,opt={}){
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
 attribute float aCover,aBot;varying float vC,vBt;uniform float uPuff;
-varying vec3 vN;varying vec3 vB;varying vec2 vUv;
+varying vec3 vN;varying vec3 vB;varying vec2 vUv;varying vec3 vW;varying vec3 vWN;
 void main(){vUv=uv;vB=position;vC=aCover;vBt=aBot;
 #include <morphinstance_vertex>
 #include <beginnormal_vertex>
@@ -195,8 +206,9 @@ void main(){vUv=uv;vB=position;vC=aCover;vBt=aBot;
 transformed-=normalize(objectNormal)*step(.5,aCover)*.003;
 transformed+=normalize(objectNormal)*uPuff*(.72+.28*abs(sin(position.y*95.)));
 #include <skinning_vertex>
-vN=normalize(normalMatrix*objectNormal);gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,
-      fragmentShader:`uniform sampler2D uMap;uniform float uPuff;uniform vec3 uCol,uSkin,uRefSkin,uHair,uEye,uRefEye,uLight,uDim,uTop,uBot;varying vec3 vN;varying vec3 vB;varying vec2 vUv;varying float vC,vBt;
+vN=normalize(normalMatrix*objectNormal);vW=(modelMatrix*vec4(transformed,1.)).xyz;vWN=mat3(modelMatrix)*objectNormal;gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,
+      fragmentShader:`${LAMP_GLSL}
+uniform sampler2D uMap;uniform float uPuff;uniform vec3 uCol,uSkin,uRefSkin,uHair,uEye,uRefEye,uLight,uDim,uTop,uBot;varying vec3 vN;varying vec3 vB;varying vec2 vUv;varying float vC,vBt;
 void main(){vec3 c;float a=1.;
 ${kind==='skin'?`${cel} if(vC>.99){vec3 b=(vBt>.5?uBot:uTop)*.8;c=mix(b*vec3(.74,.72,.82),b,lit);}else{vec4 t=texture2D(uMap,vUv);if(t.a<.5)discard;vec3 b=t.rgb*uSkin/uRefSkin;c=mix(b*vec3(.86,.78,.80),b,lit);}`:''}
 ${kind==='face'?`${cel} vec4 t=texture2D(uMap,vUv);if(t.a<.5)discard;vec3 b=t.rgb*uSkin/uRefSkin;c=${kind==='face'?'b*mix(.93,1.,smoothstep(-.4,.6,ndl))':'mix(b*vec3(.86,.78,.80),b,lit)'};`:''}
@@ -205,14 +217,15 @@ ${kind==='white'?`vec4 t=texture2D(uMap,vUv);if(t.a<.5)discard;c=t.rgb;`:''}
 ${kind==='iris'?`vec4 t=texture2D(uMap,vUv);c=t.rgb*uEye/uRefEye;a=t.a;`:''}
 ${kind==='over'?`vec4 t=texture2D(uMap,vUv);c=t.rgb;a=t.a;`:''}
 ${kind==='brow'?`vec4 t=texture2D(uMap,vUv);c=mix(uHair*.45,t.rgb,.25);a=t.a;`:''}
-gl_FragColor=vec4(c*uDim,a);
+gl_FragColor=vec4(c*(uDim+lampLight()),a);
 #include <colorspace_fragment>
 }`});mats.push(m);return m;}
-  function hairMat(map){const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uMap:{value:map},uHair:U.uHair,uLight:U.uLight,uCut:U.uCut,uDim:U.uDim},
-    vertexShader:`varying vec3 vN;varying vec2 vUv;varying float vY;void main(){vUv=uv;vY=position.y;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform sampler2D uMap;uniform vec3 uHair,uLight,uDim;uniform float uCut;varying vec3 vN;varying vec2 vUv;varying float vY;
+  function hairMat(map){const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uMap:{value:map},uHair:U.uHair,uLight:U.uLight,uCut:U.uCut,uDim:U.uDim,uLampP:U.uLampP},
+    vertexShader:`varying vec3 vN;varying vec2 vUv;varying float vY;varying vec3 vW;varying vec3 vWN;void main(){vUv=uv;vY=position.y;vN=normalize(normalMatrix*normal);vW=(modelMatrix*vec4(position,1.)).xyz;vWN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`${LAMP_GLSL}
+uniform sampler2D uMap;uniform vec3 uHair,uLight,uDim;uniform float uCut;varying vec3 vN;varying vec2 vUv;varying float vY;
 void main(){if(vY>uCut)discard;vec4 t=texture2D(uMap,vUv);if(t.a<.5)discard;vec3 n=gl_FrontFacing?vN:-vN;float ndl=dot(normalize(n),uLight);float lit=smoothstep(.02,.12,ndl);
-vec3 b=uHair*min(t.rgb*1.12,vec3(1.));gl_FragColor=vec4(mix(b*vec3(.74,.70,.80),b,lit)*uDim,1.);
+vec3 b=uHair*min(t.rgb*1.12,vec3(1.));gl_FragColor=vec4(mix(b*vec3(.74,.70,.80),b,lit)*(uDim+lampLight()),1.);
 #include <colorspace_fragment>
 }`});mats.push(m);return m;}
   const OUT=new T.Color(.18,.03,.03);
@@ -253,7 +266,7 @@ gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,
     mouth+=(((talk>.5&&vow>=0)?.55+.4*Math.sin(Math.min(1,1-syl/.12)*Math.PI):0)-mouth)*Math.min(1,dt*22);
     for(const o of face){const d=o.morphTargetDictionary,m=o.morphTargetInfluences;if(d.Fcl_EYE_Close!=null)m[d.Fcl_EYE_Close]=blink>0?1:0;
       VOW.forEach((n,i)=>{if(d[n]!=null)m[d[n]]=i===vow?mouth*tk:m[d[n]]*.6;});if(d.Fcl_MTH_Fun!=null)m[d.Fcl_MTH_Fun]=.35*tk*(1-mouth);}
-    const wantHelmet=pose==='ride'||outfit.hat==='helmet';if(wantHelmet!==helmetOn){helmetOn=wantHelmet;dress();}
+    const wantHelmet=pose==='ride'||(outfit.hat==='helmet'&&!opt.showHair);if(wantHelmet!==helmetOn){helmetOn=wantHelmet;const hk=wantHair();if(hk!==hairKey){hairKey=hk;makeHair();}dress();}
     for(const b of Object.values(B))b.quaternion.copy(rest[b.name].q);
     const P={'upper_arm.L':[[Z,-72]],'upper_arm.R':[[Z,72]],'forearm.L':[[Z,-8]],'forearm.R':[[Z,8]]};   // VRoid rests in a T pose
     const add=(k,l)=>{P[k]=[...(P[k]||[]),...l];};let bob=0;

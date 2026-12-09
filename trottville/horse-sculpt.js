@@ -48,6 +48,15 @@ export function makeSculptedHorse(T,horse={},options={}){
   const toonRamp=new T.DataTexture(new Uint8Array([120,120,120,255,200,200,200,255,255,255,255,255]),3,1,T.RGBAFormat);
   toonRamp.minFilter=toonRamp.magFilter=T.NearestFilter;toonRamp.needsUpdate=true;
   const skins={cel:new T.MeshToonMaterial({vertexColors:true,gradientMap:toonRamp}),soft:new T.MeshStandardMaterial({vertexColors:true,roughness:.78})};
+  // v-gfx 2026-12-09: a rim of light round the silhouette (strongest when the sun or moon is behind the horse, tinted by
+  // the light and the coat) and a soft sheen band on the coat. Uses the scene's first directional light, so it follows
+  // the time of day with no extra uniforms; skipped when a scene has none.
+  for(const m of Object.values(skins)){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
+  {vec3 rV=normalize(vViewPosition),rL=directionalLights[0].direction,rC=directionalLights[0].color;float rF=pow(1.-clamp(dot(normal,rV),0.,1.),3.);
+   float rB=.3+.7*clamp(-dot(rL,rV)*.5+.5,0.,1.),rS=clamp(dot(normal,rL)*.6+.55,0.,1.);
+   outgoingLight+=rC*mix(vec3(1.),diffuseColor.rgb,.45)*rF*rB*rS*.28+rC*diffuseColor.rgb*pow(max(dot(reflect(-rL,normal),rV),0.),12.)*.1;}
+  #endif
+  #include <opaque_fragment>`);};m.customProgramCacheKey=()=>'horse-rim';}
   const ink=new T.MeshBasicMaterial({color:pal.ink,side:T.BackSide});
   ink.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  transformed += normal * '+outlineWidth.toFixed(4)+';');};
   ink.customProgramCacheKey=()=>'horse-ink-'+outlineWidth;
@@ -237,7 +246,7 @@ export function makeSculptedHorse(T,horse={},options={}){
     cycle=(cycle+dt*(w.freq||0))%1;
     const tau=Math.PI*2,breathe=1+.012*Math.sin(clock*1.6);
     torso.scale.set(breathe,breathe,1);
-    body.position.y=-w.bob*.5+w.bob*Math.abs(Math.cos(tau*cycle));body.rotation.x=w.pitch*Math.sin(tau*(cycle+.1));lift.position.y=0;
+    /* v171: a soft bounce (cos²) instead of |cos|, whose sharp turn at the bottom of each stride jolted the rider */const cb=Math.cos(tau*cycle);body.position.y=-w.bob*.5+w.bob*cb*cb;body.rotation.x=w.pitch*Math.sin(tau*(cycle+.1));lift.position.y=0;
     neck.rotation.x=w.nod*Math.sin(tau*cycle*(gait==='walk'?2:1))-.05*(1-Math.min(1,w.A*3))*Math.sin(clock*.5)**2;
     head.rotation.y=gait==='stand'?.18*Math.sin(clock*.37):0;head.rotation.x=-.03+.04*Math.sin(clock*.9)*(gait==='stand'?1:0);
     st+=(stT-st)*(1-Math.exp(-dt*5));neck.rotation.y=st*.36;neck.rotation.z=-st*.07;head.rotation.y+=st*.22;body.rotation.z=-st*.075*Math.min(1,w.A*1.6);

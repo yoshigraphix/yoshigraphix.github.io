@@ -2,9 +2,9 @@
 // drifting clouds, rain, snow, fog, lightning, fireflies, morning glories, and a small synthesized ambience
 // (rooster at dawn, birds by day, crickets at night, rain, wind, thunder; no sound files). The rules (phases,
 // weather schedule) are pure in world-weather.mjs; this file only draws and plays them.
-import {sfx,ambLoop,ambStop,registerClips,audioContext} from './sfx.js?v=162';
-import {FARMS,LOCATIONS} from './world-content.mjs?v=162';
-import {moonFull,gameHours,roosterTime,owlTime,skyAt,gloryOpen,weatherAt,localWeather,skyLabel,WEATHER,smooth,snowCoverStep} from './world-weather.mjs?v=162';
+import {sfx,ambLoop,ambStop,registerClips,audioContext} from './sfx.js?v=181';
+import {FARMS,LOCATIONS} from './world-content.mjs?v=181';
+import {moonFull,gameHours,roosterTime,owlTime,skyAt,gloryOpen,weatherAt,localWeather,skyLabel,WEATHER,smooth,snowCoverStep} from './world-weather.mjs?v=181';
 
 const SOUND_KEY='trottville-sound-v1';
 const SKY_VERT=`varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`;
@@ -22,7 +22,15 @@ void main(){vec3 d=normalize(vDir);float y=d.y,t=pow(clamp(y,0.,1.),.55);vec3 co
   // sunrise / sunset: a warm band right round the horizon, strongest toward the sun
   col=mix(col,uGlow,clamp(uGlowAmt*.6*exp(-max(y,0.)*6.)*(.3+.7*hz*hz),0.,1.));
   float clear=1.-uCloud*.85;col+=uSunCol*(pow(sd,900.)*2.2+pow(sd,60.)*.22+pow(sd,14.)*.25*uGlowAmt)*clear*step(-.04,uSunDir.y);
-  if(uNight>0.){float s=step(.9972,hash(floor(d*240.)))*smoothstep(0.,.2,y);col+=vec3(s*uNight*(1.-uCloud)*(1.-uMoonB*.55));
+  if(uNight>0.){float vis=uNight*(1.-uCloud)*smoothstep(-.02,.2,y);
+    // v-gfx 2026-12-09: pin-point stars that twinkle (round, a pixel or two, a few tinted) and a faint Milky Way band
+    // (denser stars inside it) instead of the old square chips.
+    vec3 mwN=normalize(vec3(.42,.55,-.72));float mwd=dot(d,mwN),band=exp(-mwd*mwd*38.),mwn=n3(d*9.)*.62+n3(d*23.)*.38;
+    col+=vec3(.5,.56,.8)*band*smoothstep(.35,.8,mwn)*.2*vis*(1.-uMoonB*.75);
+    vec3 sp=d*190.,sc=floor(sp);float h=hash(sc);float s=0.;
+    if(h>.968-band*.03){vec3 c=sc+.25+.5*vec3(hash(sc+1.7),hash(sc+3.1),hash(sc+5.3));float r=length(sp-c);
+      float tw=.62+.38*sin(uTime*(1.6+h*5.)+h*91.);s=smoothstep(.2+.12*fract(h*37.),0.,r)*tw*(.55+.9*fract(h*13.));
+      col+=mix(vec3(1.),fract(h*7.)<.5?vec3(.75,.85,1.):vec3(1.,.88,.72),.35)*s*1.4*vis*(1.-uMoonB*.5);}
     float md=max(dot(d,uMoonDir),0.);col+=(vec3(.95,.94,.85)*smoothstep(.9993-uMoonB*.0003,.9996-uMoonB*.0002,md)*(1.+uMoonB)+vec3(.45,.5,.7)*pow(md,90.)*.25+vec3(.5,.62,.95)*pow(md,10.)*.3*uMoonB)*uNight*(1.-uCloud*.8);}
   // distant cloud bank (behind the ranges)
   if(uBank>0.&&y>-.02&&y<.3){float n=n3(d*vec3(7.,20.,7.)+vec3(uTime*.004,0.,0.))*.6+n3(d*vec3(17.,44.,17.)-vec3(0.,0.,uTime*.006))*.3+n3(d*40.)*.1;
@@ -40,7 +48,38 @@ void main(){vec3 d=normalize(vDir);float y=d.y,t=pow(clamp(y,0.,1.),.55);vec3 co
   #include <colorspace_fragment>
 }`;
 
+// v-gfx 2026-12-09: the sky shares the time of day with createGlow (colour grade, god rays) through GRADE, because
+// world.js only passes {night,moon} to glow.render.
+export const GRADE={glow:0,night:0,grey:0,moon:0,sunDir:null,glowCol:[1,.7,.4]};
+// v-gfx aerial perspective: the world scene's fog gets a smooth curve, a light haze from ~a third of the fog distance,
+// thinner fog high up (hilltops and peaks read crisper than valley floors) and a warm glow in the fog toward the sun.
+// Swapped into THREE's fog chunks only while the world scene renders (scene.onBeforeRender), so other 3D scenes keep
+// their own fog. Uses only fog uniforms + the sun (directionalLights[0]) so no material needs new uniforms.
+function atmosphere(T,scene){const C=T.ShaderChunk,keys=['fog_pars_vertex','fog_vertex','fog_pars_fragment','fog_fragment','lights_pars_begin'],orig={};
+  for(const k of keys)orig[k]=C[k];
+  const mine={fog_pars_vertex:'#ifdef USE_FOG\nvarying float vFogDepth;varying vec3 vFogV;varying float vFogH;\n#endif',
+    fog_vertex:'#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogV=mvPosition.xyz;vFogH=dot(viewMatrix[1].xyz,mvPosition.xyz-viewMatrix[3].xyz);\n#endif',
+    fog_pars_fragment:orig.fog_pars_fragment.replace('varying float vFogDepth;','varying float vFogDepth;varying vec3 vFogV;varying float vFogH;'),
+    fog_fragment:`#ifdef USE_FOG
+#ifdef FOG_EXP2
+float fogFactor=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 fogC=fogColor;
+#else
+float fogT=clamp((vFogDepth-fogNear)/(fogFar-fogNear),0.,1.),fogA=clamp((vFogDepth-fogNear*.3)/(fogFar-fogNear*.3),0.,1.);
+float fogFactor=fogT*fogT*(3.-2.*fogT);fogFactor+=.24*fogA*(1.-fogFactor);
+fogFactor=max(fogFactor*mix(.5,1.,exp(-max(vFogH-1.5,0.)*.05)),smoothstep(.8,1.,fogT));vec3 fogC=fogColor;
+#if defined(TV_LIT)&&NUM_DIR_LIGHTS>0
+{vec3 lc=directionalLights[0].color;lc/=dot(lc,vec3(.333))+1e-3;float fs=pow(max(dot(normalize(vFogV),directionalLights[0].direction),0.),6.);fogC=mix(fogC,fogC*lc*1.3+lc*.05,fs*.6);}
+#endif
+#endif
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogC,fogFactor);
+#endif`,
+    lights_pars_begin:'#define TV_LIT\n'+orig.lights_pars_begin};
+  const prevB=scene.onBeforeRender,prevA=scene.onAfterRender;
+  scene.onBeforeRender=function(...a){for(const k of keys)C[k]=mine[k];return prevB.apply(this,a);};
+  scene.onAfterRender=function(...a){for(const k of keys)C[k]=orig[k];return prevA.apply(this,a);};}
+
 export function createSky({T,scene,camera,sun,hemi,simple=false,glorySpots=[]}){
+  if(!simple)atmosphere(T,scene);
   const owned=[];const own=o=>(owned.push(o),o);
   const preview={hours:null,weather:null};
   const target={...WEATHER.clear},cur={...WEATHER.clear};let kind=null,first=true,cover=0,coverSet=false,flash=0,nextBolt=8,thunderAt=-1,thunderClose=false,clock=0,disposed=false;
@@ -55,7 +94,18 @@ export function createSky({T,scene,camera,sun,hemi,simple=false,glorySpots=[]}){
 
   // Clouds: chunky puffs on a ring around the player that drift with the wind; how many show = cloud cover.
   const cloudMat=own(new T.MeshLambertMaterial({color:'#ffffff',flatShading:true,fog:false,transparent:true,opacity:.95})),puffGeo=own(new T.IcosahedronGeometry(1,0));
-  const clouds=[];for(let i=0;i<18;i++){const g=new T.Group(),n=3+(i%3);for(let j=0;j<n;j++){const p=new T.Mesh(puffGeo,cloudMat);p.position.set((j-n/2)*4.2,Math.sin(j*1.7)*1.2,Math.cos(j*2.3)*2);p.scale.set(4+(j%2)*1.4,2.6+(j%3)*.6,3.4);g.add(p);}
+  // v-gfx 2026-12-09: soft painted cumulus (billboards from a canvas: round tops lit from above, flat shaded bases)
+  // in place of the faceted puffs; simple graphics keeps the puffs.
+  const puffTex=simple?null:(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    for(let i=0;i<34;i++){const t=i/33,x=40+t*176+(rnd()-.5)*24,top=1-Math.abs(t-.5)*1.5,r=16+top*30*rnd()+top*14,y=92-r*.55-top*18*rnd();
+      const gr=g.createRadialGradient(x,y-r*.25,r*.1,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,'rgba(250,251,255,.75)');gr.addColorStop(1,'rgba(240,244,250,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+    g.globalCompositeOperation='source-atop';const sh=g.createLinearGradient(0,20,0,110);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.6,'rgba(170,182,205,.18)');sh.addColorStop(1,'rgba(120,135,165,.5)');g.fillStyle=sh;g.fillRect(0,0,256,128);
+    g.globalCompositeOperation='destination-out';const cut=g.createLinearGradient(0,96,0,116);cut.addColorStop(0,'rgba(0,0,0,0)');cut.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=cut;g.fillRect(0,96,256,32);
+    const t=own(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;return t;})();
+  const puffMat=simple?null:own(new T.SpriteMaterial({map:puffTex,color:'#ffffff',fog:false,transparent:true,depthWrite:false,opacity:.96}));
+  const clouds=[];for(let i=0;i<18;i++){const g=new T.Group(),n=3+(i%3);
+    if(puffMat){for(let j=0;j<2;j++){const p=new T.Sprite(puffMat);p.position.set((j-.5)*9+Math.sin(i*3.1)*2,j*1.4,j*1.5);const w=17+((i*5+j*3)%7)*2.2;p.scale.set(w,w*.5,1);g.add(p);}}
+    else for(let j=0;j<n;j++){const p=new T.Mesh(puffGeo,cloudMat);p.position.set((j-n/2)*4.2,Math.sin(j*1.7)*1.2,Math.cos(j*2.3)*2);p.scale.set(4+(j%2)*1.4,2.6+(j%3)*.6,3.4);g.add(p);}
     const a=i/18*Math.PI*2+Math.sin(i*7.1)*.3,r=70+((i*37)%60);g.userData={ox:Math.cos(a)*r,oz:Math.sin(a)*r,y:40+((i*13)%18),rank:((i*7)%18)/18};g.visible=false;scene.add(g);clouds.push(g);}
   let cloudDrift=0;
 
@@ -172,7 +222,8 @@ export function createSky({T,scene,camera,sun,hemi,simple=false,glorySpots=[]}){
     // Clouds.
     const windA=1.1+Math.sin(clock*.01)*.6;fx.wind=cur.wind;fx.windX=Math.cos(windA)*cur.wind;fx.windZ=Math.sin(windA)*cur.wind;fx.speed=cur.speed;
     cloudDrift+=delta*(1.5+cur.wind*5);
-    cloudMat.color.setRGB(1,1,1).lerp(tmp2.set('#7d858e'),cur.grey*.9);if(U)cloudMat.color.lerp(U.uGlow.value,s.glowAmt*.45).lerp(tmp2.set('#1c2440'),night*(1-moonB*.5));
+    cloudMat.color.setRGB(1,1,1).lerp(tmp2.set('#7d858e'),cur.grey*.9);if(U)cloudMat.color.lerp(U.uGlow.value,s.glowAmt*.45).lerp(tmp2.set('#1c2440'),night*(1-moonB*.5));if(puffMat)puffMat.color.copy(cloudMat.color);
+    GRADE.glow=s.glowAmt*(1-cur.grey*.8)*(1-cur.cloud*.5);GRADE.night=night;GRADE.grey=cur.grey;GRADE.moon=moonB;GRADE.sunDir=sunDir;if(U){const g=U.uGlow.value;GRADE.glowCol=[g.r,g.g,g.b];}
     for(const c of clouds){const u=c.userData;c.visible=u.rank<cur.cloud;if(!c.visible)continue;let ox=((u.ox+cloudDrift+170)%340+340)%340-170;c.position.set(x+ox,u.y,z+u.oz);c.scale.setScalar(1+cur.cloud*.4);}
     // Rain and snow.
     const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;
@@ -223,7 +274,7 @@ export function createSky({T,scene,camera,sun,hemi,simple=false,glorySpots=[]}){
 // shadows and a light vignette. render(scene,camera,{night,moon}) — night 0–1 (darkness), moon 0–1 (moonlit tint).
 export function createGlow({T,renderer}){
   const size=new T.Vector2(),mk=(w,h,s=0)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:s,depthBuffer:!!s});
-  let full=null,a=null,b=null,W=0,H=0;
+  let full=null,a=null,b=null,c=null,W=0,H=0;const _sp=new T.Vector3(),_lift=new T.Vector3(),_gain=new T.Vector3();
   const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2)),sc=new T.Scene();sc.add(quad);quad.frustumCulled=false;
   const V=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
   const bright=new T.ShaderMaterial({uniforms:{tMap:{value:null},uPx:{value:new T.Vector2()},uT:{value:new T.Vector2(.32,.9)}},vertexShader:V,depthTest:false,depthWrite:false,toneMapped:false,
@@ -232,25 +283,40 @@ export function createGlow({T,renderer}){
   const blur=new T.ShaderMaterial({uniforms:{tMap:{value:null},uDir:{value:new T.Vector2()}},vertexShader:V,depthTest:false,depthWrite:false,toneMapped:false,
     fragmentShader:`uniform sampler2D tMap;uniform vec2 uDir;varying vec2 vUv;void main(){vec3 c=texture2D(tMap,vUv).rgb*.227;
       c+=(texture2D(tMap,vUv+uDir*1.385).rgb+texture2D(tMap,vUv-uDir*1.385).rgb)*.316;c+=(texture2D(tMap,vUv+uDir*3.231).rgb+texture2D(tMap,vUv-uDir*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}`});
-  const mix=new T.ShaderMaterial({uniforms:{tMap:{value:null},tGlow:{value:null},uK:{value:0},uB:{value:0},uN:{value:0}},vertexShader:V,depthTest:false,depthWrite:false,toneMapped:true,
-    fragmentShader:`uniform sampler2D tMap,tGlow;uniform float uK,uB,uN;varying vec2 vUv;void main(){vec3 c=texture2D(tMap,vUv).rgb,g=texture2D(tGlow,vUv).rgb;
-      c=mix(c,c*vec3(.86,.95,1.12),uK*.6)*(1.-.1*(1.-uN))+g*mix(vec3(1.,.93,.8),vec3(.85,.92,1.12),uN)*uB;gl_FragColor=vec4(c,1.);
+  // v-gfx 2026-12-09 god rays at golden hour: at eighth size (cheap; the shafts are soft anyway), march from each pixel toward the sun's spot on screen
+  // and gather the bright sky there (trees, roofs and hills in the way cut it into shafts); added before tone mapping.
+  const rays=new T.ShaderMaterial({uniforms:{tMap:{value:null},uSun:{value:new T.Vector2()}},vertexShader:V,depthTest:false,depthWrite:false,toneMapped:false,
+    fragmentShader:`uniform sampler2D tMap;uniform vec2 uSun;varying vec2 vUv;void main(){vec2 st=(uSun-vUv)/12.;vec2 p=vUv;float acc=0.,w=1.;
+      for(int i=0;i<12;i++){vec3 c=texture2D(tMap,p).rgb;float l=dot(c,vec3(.3,.55,.15));vec2 q=(p-uSun)*vec2(1.,1.6);acc+=smoothstep(.55,1.5,l)*exp(-dot(q,q)*9.)*w;w*=.92;p+=st;}
+      gl_FragColor=vec4(vec3(acc/12.),1.);}`});
+  const mix=new T.ShaderMaterial({uniforms:{tMap:{value:null},tGlow:{value:null},tRay:{value:null},uK:{value:0},uB:{value:0},uN:{value:0},uRay:{value:0},uRayCol:{value:new T.Vector3()},uLift:{value:new T.Vector3()},uGain:{value:new T.Vector3(1,1,1)},uSat:{value:1}},vertexShader:V,depthTest:false,depthWrite:false,toneMapped:true,
+    fragmentShader:`uniform sampler2D tMap,tGlow,tRay;uniform float uK,uB,uN,uRay,uSat;uniform vec3 uRayCol,uLift,uGain;varying vec2 vUv;void main(){vec3 c=texture2D(tMap,vUv).rgb,g=texture2D(tGlow,vUv).rgb;
+      c=mix(c,c*vec3(.86,.95,1.12),uK*.6)*(1.-.1*(1.-uN))+g*mix(vec3(1.,.93,.8),vec3(.85,.92,1.12),uN)*uB;if(uRay>0.)c+=texture2D(tRay,vUv).r*uRayCol*uRay;gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       vec3 o=gl_FragColor.rgb;float l=dot(o,vec3(.299,.587,.114));
-      o=mix(vec3(l),o,1.22-.14*uN);o=mix(o,o*o*(3.-2.*o),.3);
+      o=mix(vec3(l),o,(1.22-.14*uN)*uSat);o=mix(o,o*o*(3.-2.*o),.3);o=o*uGain+uLift*(1.-o);
       o+=mix(vec3(.022,.012,-.012),vec3(-.004,.004,.02),uN)*smoothstep(.45,1.,l)-vec3(.012,.004,-.012)*(1.-smoothstep(0.,.35,l))*(1.-uN);
       vec2 q=vUv-.5;o*=1.-(.16+.1*uN)*smoothstep(.25,.85,dot(q,q)*2.2);
       gl_FragColor.rgb=clamp(o,0.,1.);
     }`});
   const pass=(m,target)=>{quad.material=m;renderer.setRenderTarget(target);renderer.render(sc,cam);};
   function render(scene,camera,o={}){const night=typeof o==='number'?1:o.night||0,moon=typeof o==='number'?o:o.moon||0;renderer.getDrawingBufferSize(size);
-    if(size.x!==W||size.y!==H){W=size.x;H=size.y;full?.dispose();a?.dispose();b?.dispose();full=mk(W,H,4);a=mk(Math.max(1,W>>2),Math.max(1,H>>2));b=mk(a.width,a.height);}
+    if(size.x!==W||size.y!==H){W=size.x;H=size.y;full?.dispose();a?.dispose();b?.dispose();c?.dispose();full=mk(W,H,4);a=mk(Math.max(1,W>>2),Math.max(1,H>>2));b=mk(a.width,a.height);c=mk(Math.max(1,W>>3),Math.max(1,H>>3));}
     const prev=renderer.getRenderTarget();renderer.setRenderTarget(full);renderer.render(scene,camera);
     bright.uniforms.tMap.value=full.texture;bright.uniforms.uPx.value.set(1/W,1/H);bright.uniforms.uT.value.set(4.5-3.95*night,8.-6.6*night);pass(bright,a);
     for(const r of [1,2]){blur.uniforms.tMap.value=a.texture;blur.uniforms.uDir.value.set(r/a.width,0);pass(blur,b);blur.uniforms.tMap.value=b.texture;blur.uniforms.uDir.value.set(0,r/a.height);pass(blur,a);}
-    const u=mix.uniforms;u.tMap.value=full.texture;u.tGlow.value=a.texture;u.uK.value=moon;u.uN.value=night;u.uB.value=.22+night*.85+moon*.3;pass(mix,prev);}
-  function dispose(){full?.dispose();a?.dispose();b?.dispose();quad.geometry.dispose();bright.dispose();blur.dispose();mix.dispose();}
+    const u=mix.uniforms;u.tMap.value=full.texture;u.tGlow.value=a.texture;u.uK.value=moon;u.uN.value=night;u.uB.value=.22+night*.85+moon*.3;
+    // god rays: only with a low sun on (or just off) the screen, in front of the camera
+    let ray=0;if(GRADE.sunDir&&GRADE.glow>.05&&GRADE.sunDir.y>-.05){_sp.copy(camera.position).addScaledVector(GRADE.sunDir,150).project(camera);
+      if(_sp.z<1){const off=Math.max(Math.abs(_sp.x),Math.abs(_sp.y));ray=GRADE.glow*Math.max(0,Math.min(1,(1.6-off)/.6))*(1-night);}}
+    u.uRay.value=ray;if(ray>.01){rays.uniforms.tMap.value=full.texture;rays.uniforms.uSun.value.set((_sp.x+1)/2,(_sp.y+1)/2);pass(rays,c);u.tRay.value=c.texture;const gc=GRADE.glowCol;u.uRayCol.value.set(gc[0]*1.6+.3,gc[1]*1.4+.25,gc[2]*1.1+.15);}
+    // time-of-day grade: warm, a touch richer at golden hour; blue-green lift at night; flatter under grey skies
+    const gw=Math.min(1,GRADE.glow*1.4),nn=night,gy=GRADE.grey;
+    _gain.set(1.02,1.02,1).lerp(_lift.set(1.06,.99,.91),gw).lerp(_lift.set(.93,.98,1.07),nn);
+    _lift.set(.02*gw,.008*gw+.006*nn,.022*nn);u.uGain.value.copy(_gain);u.uLift.value.copy(_lift);u.uSat.value=1+.06*gw-.05*nn-.12*gy;
+    pass(mix,prev);}
+  function dispose(){full?.dispose();a?.dispose();b?.dispose();c?.dispose();quad.geometry.dispose();bright.dispose();blur.dispose();mix.dispose();rays.dispose();}
   return {render,dispose};
 }
 

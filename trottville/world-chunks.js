@@ -2,12 +2,12 @@
 // world never ends. Each chunk is two meshes: faceted ground (vertex colours) and everything standing on it
 // (trees, cacti, snowmen, rocks, road ribbons), baked into one geometry so a phone draws few objects.
 // The valley's own scenery still lives in world.js / world-expansion.js; chunks only add ground there.
-import {groundHeight} from './world-logic.mjs?v=162';
-import {BIOMES,biomeAt,wildness,mountainMask,roadDistance,roadX,roadZ,ROAD_EVERY,ROAD_HALF,rng,noise} from './world-wild.mjs?v=162';
-import {cloudstepAt,CLOUDSTEP,trailRadius} from './world-cloudstep.mjs?v=162';
-import {POND,riverAt,mountainLift} from './world-content.mjs?v=162';
-import {LAKE,inSnow} from './world-town.mjs?v=162';
-import {gridNormals} from './world-terrain.js?v=162';
+import {groundHeight} from './world-logic.mjs?v=181';
+import {BIOMES,biomeAt,wildness,mountainMask,roadDistance,roadX,roadZ,ROAD_EVERY,ROAD_HALF,rng,noise} from './world-wild.mjs?v=181';
+import {cloudstepAt,CLOUDSTEP,trailRadius} from './world-cloudstep.mjs?v=181';
+import {POND,riverAt,mountainLift} from './world-content.mjs?v=181';
+import {LAKE,inSnow} from './world-town.mjs?v=181';
+import {gridNormals} from './world-terrain.js?v=181';
 // Cloudstep has its own finer mesh (world-cloudstep-3d.js): chunk ground there sinks out of sight, and nothing is scattered on it.
 const onMountain=(x,z)=>{const s=cloudstepAt(x,z);return !!s&&s.h!=null&&s.region!=='foot';};
 // Where Cloudstep's own mesh reaches (its foot ring, as world-cloudstep-3d.js builds it). Chunk ground only sinks

@@ -103,3 +103,36 @@
 @media (prefers-reduced-motion:reduce){.ql-say{animation:none}}
 
 .ql-where{margin:10px 0 0;padding:8px 10px;border-radius:12px;background:#fff1d1;color:#5a3d1c;font-weight:700;font-size:.95rem}.ql-where small{display:block;font-weight:500;font-size:.82rem;margin-top:2px;color:#7a5a34}
+
+/* v176 talk box ("a window pops up covering everything, I want it to be like a typical chat window"): a game dialogue box
+   along the bottom, over where the dock was (the dock hides while you talk). Portrait sits on the top-left edge with the
+   name tag beside it; one line at a time, ▼ when there is more; the quest card is one compact row on the last line. */
+.ql-say.ql-vn{left:8px;right:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-width:560px;margin:0 auto;transform:none!important;
+  background:#fffaf0f2;border:2.5px solid #c9a46f;border-radius:16px;padding:22px 14px 12px 14px;box-shadow:0 6px 22px #3c281440;animation:ql-vn-in .22s ease-out;will-change:auto}
+.ql-say.ql-vn::after{display:none}
+@keyframes ql-vn-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ql-vn .ql-face{position:absolute;left:10px;top:-46px;width:64px;height:64px;border-radius:50%;background:var(--tint,#c9a46f);border:3px solid #fffaf0;box-shadow:0 3px 10px #3c281440;
+  display:grid;place-items:center;overflow:hidden}
+.ql-vn .ql-face span{font:800 30px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #0003}
+.ql-vn .ql-face.has-pic{width:auto;height:120px;top:-112px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+.ql-vn .ql-face.has-pic img{height:100%;width:auto;display:block;filter:drop-shadow(0 3px 6px #0004)}
+.ql-vn .ql-say-who{position:absolute;left:82px;top:-14px;margin:0;padding:4px 12px;border-radius:999px;background:#7a5230;color:#fff;font-size:.74rem;letter-spacing:.06em}
+.ql-vn .ql-face.has-pic~.ql-say-who{left:max(82px,calc(var(--picw,90px) + 14px))}
+.ql-vn .ql-bubble p{font-size:1rem;line-height:1.4;margin:0;min-height:2.8em}
+.ql-vn .ql-say-x{top:-2px;right:0;width:44px;height:44px;font-size:1.3rem}
+.ql-vn .ql-next{position:absolute;right:16px;bottom:8px;font-size:.8rem;color:#a07550;opacity:0;animation:ql-next 1s ease-in-out infinite}
+.ql-vn.has-more .ql-next{opacity:1}
+@keyframes ql-next{50%{transform:translateY(3px)}}
+.ql-vn .ql-qcard{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 10px;border-radius:12px}
+.ql-vn .ql-qcard .ql-qcard-icon{font-size:1.3rem;width:auto;height:auto}
+.ql-vn .ql-qcard .ql-qcard-icon img{width:28px;height:28px}
+.ql-vn .ql-qcard-num{display:none}
+.ql-vn .ql-qcard h3{font-size:.92rem;margin:0}
+.ql-vn .ql-meta{font-size:.8rem;gap:4px 10px;flex-wrap:wrap;margin:1px 0 0}
+.ql-vn .ql-where{display:inline;margin:0;padding:0;background:none;font-weight:700;font-size:.78rem;color:#7a5230;white-space:nowrap}
+.ql-vn .ql-paid{margin:6px 0 0}
+.ql-vn .ql-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.ql-vn .ql-actions .ql-btn{flex:0 1 auto;min-width:110px;min-height:44px;padding:0 16px}
+.ql-vn.is-typing .ql-qcard,.ql-vn.is-typing .ql-paid,.ql-vn.is-typing .ql-actions,.ql-vn.is-typing .ql-where{display:none}
+.ql-talking .hud-dock{opacity:0;pointer-events:none;transition:opacity .2s}
+@media (prefers-reduced-motion:reduce){.ql-say.ql-vn{animation:none}.ql-vn .ql-next{animation:none}}

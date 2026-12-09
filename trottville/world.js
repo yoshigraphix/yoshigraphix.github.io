@@ -1,71 +1,74 @@
-import {makeChibiCharacter} from './chibi-character.js?v=162';import {setPeopleLight,resetPeopleLight,cullPeople} from './vroid-character.js?v=162';
-import {loadLook,saveLook,lookFromSeed} from './character-looks.mjs?v=162';
-import {queueCoins,showCollect,paintCounters} from './coin-collect.js?v=162';
-import {openDesigner} from './character-designer.js?v=162';
-import {watchReturn} from './star-shop.js?v=162';
-import {log as playLog} from './play-log.js?v=162';
-import {makeSculptedHorse} from './horse-sculpt.js?v=162';
-import {addTackAndRider} from './rider-sculpt.js?v=162';
-import {buildExpansion,buildSkyWorld,SKY} from './world-expansion.js?v=162';
-import {SQUARE} from './world-regions.mjs?v=162';
-import {CAMP,buildTown,doorNear,SHOP_PARTS,FOUNTAIN,PLAZA_R,buildActivities,ACTIVITIES,ACTIVITY_BY_ID,HOSTS,LOOKOUTS,FISHING,PUMPKINS,lakeStone,STONES,startRun,stepRun,runStatus,runAbandoned,pickFish,inSnow,ARENA,ARENA_POST,ARENA_STEWARD,ARENA_CLASSES,arenaCourse,arenaRivals,startRound,stepRound,roundStatus,inArena,PRACTICE,PRACTICE_SIGN,crossed,judgeJump,PLACE_NAME,ROSETTE} from './world-town.mjs?v=162';
+import {makeChibiCharacter} from './chibi-character.js?v=181';import {setPeopleLight,resetPeopleLight,cullPeople} from './vroid-character.js?v=181';
+import {loadLook,saveLook,lookFromSeed} from './character-looks.mjs?v=181';
+import {queueCoins,showCollect,paintCounters,pending as pendingCoins} from './coin-collect.js?v=181';
+import {openDesigner} from './character-designer.js?v=181';
+import {watchReturn} from './star-shop.js?v=181';
+import {log as playLog} from './play-log.js?v=181';
+import {makeSculptedHorse} from './horse-sculpt.js?v=181';
+import {addTackAndRider} from './rider-sculpt.js?v=181';
+import {buildExpansion,buildSkyWorld,SKY} from './world-expansion.js?v=181';
+import {SQUARE} from './world-regions.mjs?v=181';
+import {CAMP,buildTown,doorNear,SHOP_PARTS,FOUNTAIN,PLAZA_R,buildActivities,ACTIVITIES,ACTIVITY_BY_ID,HOSTS,LOOKOUTS,FISHING,PUMPKINS,lakeStone,STONES,startRun,stepRun,runStatus,runAbandoned,pickFish,inSnow,ARENA,ARENA_POST,ARENA_STEWARD,ARENA_CLASSES,arenaCourse,arenaRivals,startRound,stepRound,roundStatus,inArena,PRACTICE,PRACTICE_SIGN,crossed,judgeJump,PLACE_NAME,ROSETTE} from './world-town.mjs?v=181';
 // The walk-in shops on the map (they open from the village square; the vet is its own place by the home trail).
 // The step 3 activities on the map; fast travel takes you to the nearest named place.
 const nearestLoc=(x,z)=>LOCATIONS.reduce((b,l)=>Math.hypot(l.x-x,l.z-z)<Math.hypot(b.x-x,b.z-z)?l:b).id;
-const ACT_PINS=[{id:'act-arena',name:'Clover Downs Show Ring',x:ARENA.x,z:ARENA.z,kind:'activity',icon:'🎀',go:nearestLoc(ARENA_POST.x,ARENA_POST.z),seen:true,description:'Show jumping, open to all: ride in on your horse and jump the numbered fences in order for a rosette. The Jump Training lane is beside the ring.'},...ACTIVITIES.map(a=>{const p=a.host?HOSTS.find(h=>h.id===a.host):a.start;return {id:'act-'+a.id,name:a.name,x:p.x,z:p.z,kind:'activity',icon:a.icon,go:nearestLoc(p.x,p.z),seen:true,description:a.how+(a.night?' (after dark)':'')};}),
+const ACT_PINS=[{id:'act-train',name:'Jump Training',x:PRACTICE[1].x,z:PRACTICE[1].z,kind:'activity',icon:'⏱',always:true,free:'lane',seen:true,description:'Three practice fences in a row beside the show ring. Ride over all three to train your horse’s Jumping (3 sessions a day).'},{id:'act-arena',name:'Clover Downs Show Ring',x:ARENA.x,z:ARENA.z,kind:'activity',icon:'🎀',always:true,free:'ring',go:nearestLoc(ARENA_POST.x,ARENA_POST.z),seen:true,description:'Show jumping, open to all: ride in on your horse and jump the numbered fences in order for a rosette. The Jump Training lane is beside the ring.'},...ACTIVITIES.map(a=>{const p=a.host?HOSTS.find(h=>h.id===a.host):a.start;return {id:'act-'+a.id,name:a.name,x:p.x,z:p.z,kind:'activity',icon:a.icon,go:nearestLoc(p.x,p.z),seen:true,description:a.how+(a.night?' (after dark)':'')};}),
   {id:'act-stones',name:'Lily Lake stepping-stones',x:STONES[0].x,z:STONES[0].z,kind:'activity',icon:'🪨',go:'pond',seen:true,description:'Hop across the lake on foot, stone to stone.'},
   {id:'act-fish',name:'Fishing dock',x:FISHING.x,z:FISHING.z,kind:'activity',icon:'🎣',go:'pond',seen:true,description:'Cast off the end of the dock and tap when the float dips.'},
   {id:'act-tree',name:'Treehouse camp',x:LOOKOUTS[0].x,z:LOOKOUTS[0].z,kind:'activity',icon:'🌳',go:'forest',seen:true,description:'Climb the ladder for a view over Mosswood.'}];
 const SHOP_PINS=SHOP_PARTS.map(({shop:s})=>({id:'shop-'+s.id,name:s.name,x:s.x,z:s.z,kind:'village',icon:{bakery:'🥐',post:'✉️',hall:'🏛️',store:'🛒',vet:'🩺',hut:'🛖',dairy:'🐄',lighthouse:'🗼'}[s.kind]||'🏠',go:s.id==='vet'?'home':'village',seen:true,description:'Walk in on foot; your horse waits at the rail outside.'}));
-import {createAdventureUI} from './adventure-ui.js?v=162';
-import {buildStations} from './world-stations.js?v=162';
-import {BOARD_GAMES} from './board-games.mjs?v=162';
-import {VALLEY_GAMES} from './valley-games.mjs?v=162';
-import {createWorldQuests} from './world-quests.js?v=162';
-import {R,REGIONS,regionAt} from './world-regions.mjs?v=162';
-import {createHud} from './world-hud.js?v=162';
-import {cornLayout,CORN,inMaze} from './world-cornmaze.mjs?v=162';
-import {createCornMaze} from './world-cornmaze-3d.js?v=162';
-import {createWorldMap} from './world-map.js?v=162';
-import {todayActivities,loadDone,markDone} from './world-today.mjs?v=162';
-import {createWorldNetwork,roomError} from './world-network.js?v=162';
-import {openFriends,openProfile,openInvite} from './friends.js?v=162';
-import {testOn,TEST_ME} from './test-friends.js?v=162';
-import {sfx,hoofLoop,voiceRate,ambLoop,ambStop,npcVoice} from './sfx.js?v=162';
-import {want as wantMusic} from './music.js?v=162';
-import * as G from './riding.mjs?v=162';
-import * as RanchUI from './ranch-ui.js?v=162';
-import {newHorse,condition,level as horseLevel,marketStock,dayNo as dayNumber,makeCoat,breedOf,COATS,horseStats} from './ranch.mjs?v=162';
-import * as TR from './training.mjs?v=162';
-import {isMidnight,isSighting} from './legends.mjs?v=162';
-import {entryNeeds} from './show-course.mjs?v=162';
-import {loadWallet,saveWallet,buyOutfit,OUTFITS,outfitOf,buyGear,GEAR_ITEMS,coinWords,WINTER_GEAR} from './character-looks.mjs?v=162';
-import {BAYS,inStore,DOOR,COUNTER,KEEPER,STORE,HALL_X,MARKET,inMarketHall} from './barn-interior.js?v=162';
-import {SHOPKEEPER,greeting as shopGreeting,tip as shopTip,pitch as shopPitch,chatter as shopChatter,NO_HORSES} from './shop-talk.mjs?v=162';
-import {RACES,raceName,racePhase,standings,ordinal,raceTime,steepleSeed,safeName} from './friends-logic.mjs?v=162';
-import {FIELDS,RIVERS,riverAt,bridgeFloor,SKYGATE,TOWN2,FARMS,terrainHeight as farmGround,LOCATIONS,MAP_PATHS,BARN_GAMES,INDOOR_GAMES,RACE_GATES,SERVICES,normalizeAdventure,questList,fogBits,fogString,fogMark,onBridge,onCobbles} from './world-content.mjs?v=162';
-import {CLOUDSTEP,cloudstepAt,onCloudstep,trailPhi,climbRoute,trailPoint,trailRadius,START as CLIMB_START,TRAIL_END} from './world-cloudstep.mjs?v=162';
-import {terrainTextures,addTerrain,createGrass} from './world-terrain.js?v=162';
-import {buildCloudstep} from './world-cloudstep-3d.js?v=162';
-import {buildSkiLift,VALLEY_STATION} from './world-skilift.js?v=162';
-import {createValleyLife} from './world-life.js?v=162';
-import {createLegends} from './world-legends.js?v=162';
-import * as T from './vendor/three-0.180.0/three.module.js?v=162';
-import {MARKERS,OBSTACLES,groundHeight,movementVector,moveActor,blocked,normalizeStamps,collectMarkers,followCameraPosition,tooSteep,slopeAt,solidBlocked} from './world-logic.mjs?v=162';
-import {SoftwareRenderer} from './world-renderer.js?v=162';
-import {findGroundPath,steeringStep} from './world-navigation.mjs?v=162';
-import {createChunks,bakeTree,treeGeometry,treeOut,TREE_PALS} from './world-chunks.js?v=162';
-import {createLanterns} from './world-lanterns.js?v=162';
-import {buildTudorShop,detailTextures,detailKind,addDetail,squareProps,forestLogs} from './world-tudor.js?v=162';
-import {BIOMES,biomeAt,wildness,roadDistance,ROAD_HALF} from './world-wild.mjs?v=162';
-import {createSky,createGlow,createMotes,waterize,WATER_TIME,WATER_NIGHT} from './world-sky.js?v=162';
-import {buildStall} from './stall-scene.js?v=162';
-import {createHomeHorse} from './home-horse.js?v=162';
+import {createAdventureUI} from './adventure-ui.js?v=181';
+import {buildStations} from './world-stations.js?v=181';
+import {BOARD_GAMES} from './board-games.mjs?v=181';
+import {VALLEY_GAMES} from './valley-games.mjs?v=181';
+import {createWorldQuests} from './world-quests.js?v=181';
+import {R,REGIONS,regionAt} from './world-regions.mjs?v=181';
+import {createHud} from './world-hud.js?v=181';
+import {cornLayout,CORN,inMaze} from './world-cornmaze.mjs?v=181';
+import {createCornMaze} from './world-cornmaze-3d.js?v=181';
+import {createWorldMap} from './world-map.js?v=181';
+import {todayActivities,loadDone,markDone} from './world-today.mjs?v=181';
+import {createWorldNetwork,roomError} from './world-network.js?v=181';
+import {openFriends,openProfile,openInvite} from './friends.js?v=181';
+import {testOn,TEST_ME} from './test-friends.js?v=181';
+import {sfx,hoofLoop,voiceRate,ambLoop,ambStop,npcVoice} from './sfx.js?v=181';
+import {want as wantMusic} from './music.js?v=181';
+import * as G from './riding.mjs?v=181';
+import * as RanchUI from './ranch-ui.js?v=181';
+import {newHorse,condition,level as horseLevel,marketStock,dayNo as dayNumber,makeCoat,breedOf,COATS,horseStats} from './ranch.mjs?v=181';
+import * as TR from './training.mjs?v=181';import {nextStep,startOutside,DESTS,LOOP,STAGE_WORD} from './events-board.mjs?v=181';import {SHOWS as SHOW_DEFS} from './show-course.mjs?v=181';import {posterTexture,posterMesh} from './events-poster.js?v=181';
+import {isMidnight,isSighting} from './legends.mjs?v=181';
+import {entryNeeds} from './show-course.mjs?v=181';
+import {loadWallet,saveWallet,buyOutfit,OUTFITS,outfitOf,buyGear,GEAR_ITEMS,coinWords,WINTER_GEAR} from './character-looks.mjs?v=181';
+import {BAYS,inStore,DOOR,COUNTER,KEEPER,STORE,HALL_X,MARKET,inMarketHall} from './barn-interior.js?v=181';
+import {SHOPKEEPER,greeting as shopGreeting,tip as shopTip,pitch as shopPitch,chatter as shopChatter,NO_HORSES} from './shop-talk.mjs?v=181';
+import {RACES,raceName,racePhase,standings,ordinal,raceTime,steepleSeed,safeName} from './friends-logic.mjs?v=181';
+import {FIELDS,RIVERS,riverAt,bridgeFloor,SKYGATE,TOWN2,FARMS,terrainHeight as farmGround,LOCATIONS,MAP_PATHS,BARN_GAMES,INDOOR_GAMES,RACE_GATES,SERVICES,normalizeAdventure,questList,fogBits,fogString,fogMark,fogMarkR,fogStats,fogCentre,fogCounted,fogHas,FOG_R,FOG_N,FOG_CELL,MAP_PRIZES,onBridge,onCobbles} from './world-content.mjs?v=181';
+import {CLOUDSTEP,cloudstepAt,onCloudstep,trailPhi,climbRoute,trailPoint,trailRadius,START as CLIMB_START,TRAIL_END} from './world-cloudstep.mjs?v=181';
+import {terrainTextures,addTerrain,createGrass} from './world-terrain.js?v=181';
+import {buildCloudstep} from './world-cloudstep-3d.js?v=181';
+import {buildSkiLift,VALLEY_STATION} from './world-skilift.js?v=181';
+import {createValleyLife} from './world-life.js?v=181';
+import {createLegends} from './world-legends.js?v=181';
+import * as T from './vendor/three-0.180.0/three.module.js?v=181';
+import {MARKERS,OBSTACLES,groundHeight,movementVector,moveActor,blocked,normalizeStamps,collectMarkers,followCameraPosition,tooSteep,slopeAt,solidBlocked} from './world-logic.mjs?v=181';
+import {SoftwareRenderer} from './world-renderer.js?v=181';
+import {findGroundPath,steeringStep} from './world-navigation.mjs?v=181';
+import {createChunks,bakeTree,treeGeometry,treeOut,TREE_PALS} from './world-chunks.js?v=181';
+import {createLanterns} from './world-lanterns.js?v=181';
+import {buildTudorShop,detailTextures,detailKind,addDetail,squareProps,forestLogs} from './world-tudor.js?v=181';
+import {BIOMES,biomeAt,wildness,roadDistance,ROAD_HALF} from './world-wild.mjs?v=181';
+import {createPasture,fenceBoxes as pastureFence,PASTURE,PASTURE_ENTRY,inPasture} from './world-pasture.js?v=181';import {buildRunway,runwayObstacles,createRunwayTimer,RUNWAY,onRunway} from './world-runway.js?v=181';import {createVoiceCall} from './world-call.js?v=181';
+import {createSky,createGlow,createMotes,waterize,WATER_TIME,WATER_NIGHT} from './world-sky.js?v=181';
+import {buildStall} from './stall-scene.js?v=181';
+import {createHomeHorse} from './home-horse.js?v=181';
+import {makeChip,glow as tourGlow} from './next-chip.js?v=181';
+import {tourStep,tourOn,tourEnd,takeWelcome} from './tour.mjs?v=181';
 // What each collect activity calls the things you find (v106: it said “Owl” for everything).
 const FOUND_WORDS={owls:['Owl','Hoo-hoo.'],sheaves:['Sheaf',''],posies:['Posy',''],lanterns:['Lantern','It glows.'],eggs:['Egg','Careful, don’t drop it!'],piglets:['Piglet','It trots off home. Oink!']};
-import {loadStall} from './stall-decor.mjs?v=162';
-import {createHeights} from './world-heights.mjs?v=162';
-import {buildHouses} from './world-houses.js?v=162';
+import {loadStall} from './stall-decor.mjs?v=181';
+import {createHeights} from './world-heights.mjs?v=181';
+import {buildHouses} from './world-houses.js?v=181';
 const WEATHER_NEWS={clear:'The sky is clearing. Lovely riding weather.',partly:'The clouds are breaking up.',overcast:'Clouds are rolling in.',fog:'Fog is settling over the valley. Stay close to the paths.',rain:'Rain is rolling in. The trails are muddy, so you go a little slower.',storm:'A thunderstorm! Mud slows you down and the gusts push you about.',windy:'The wind is picking up. Gusts nudge you sideways.',snow:'Snow is falling. Deep snow slows you down a little.'};
 
 export function createWorld(host,{horses,storageKey='guest',preferredHorse='willow',onBarnCare=()=>{},intent=null}){
@@ -148,7 +151,13 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTN;').replace('#include <project_vertex>','#include <project_vertex>\nvTN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTN;uniform sampler2D uBarkTex;uniform sampler2D uLeafTex;uniform float uDetail;').replace('#include <color_fragment>',`#include <color_fragment>
       if(uDetail>0.){vec3 c=vColor.rgb;if(c.r>c.g&&c.g>c.b*1.2&&c.r<.42){float t=texture2D(uBarkTex,vec2((vSightW.x+vSightW.z)*.9,vSightW.y*.35)).r;diffuseColor.rgb*=mix(1.,t*1.9,.7*uDetail);}
-        else{vec3 an=abs(vTN);vec2 dc=an.y>max(an.x,an.z)?vSightW.xz:(an.x>an.z?vSightW.zy:vSightW.xy);float t=texture2D(uLeafTex,dc*.75).r;diffuseColor.rgb*=mix(1.,t*1.9,.55*uDetail);}}`);};
+        else{vec3 an=abs(vTN);vec2 dc=an.y>max(an.x,an.z)?vSightW.xz:(an.x>an.z?vSightW.zy:vSightW.xy);float t=texture2D(uLeafTex,dc*.75).r;diffuseColor.rgb*=mix(1.,t*1.9,.55*uDetail);}}`);
+    // v-gfx 2026-12-09: backlit leaves: crowns between you and a low sun (or the moon) glow warm-green through.
+    sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
+{vec3 c=vColor.rgb;if(!(c.r>c.g&&c.g>c.b*1.2&&c.r<.42)){vec3 V=normalize(vViewPosition),L=directionalLights[0].direction;float bl=pow(clamp(-dot(L,V),0.,1.),3.)*(.45+.55*(1.-abs(dot(normal,V))));
+  outgoingLight+=directionalLights[0].color*diffuseColor.rgb*vec3(1.05,1.1,.7)*bl*.42;}}
+#endif
+#include <opaque_fragment>`);};
     treeMaterial.customProgramCacheKey=()=>'sight-tree';materials.set('tree-leaves',treeMaterial);}
   const propMaterial=seeThrough(groundMaterial.clone());materials.set('wild-props',propMaterial);propMaterial.flatShading=true;const chunks=createChunks({T,scene,simple:!!renderer.simpleGraphics,material:groundMaterial,propMaterial,treeMaterial});
   // v149 grass blades (world-terrain.js createGrass): off paths, roads, rivers, buildings, fields, farmyards and squares.
@@ -351,15 +360,20 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     function redress(){try{companions.forEach(dress);}catch{}paintStall();}
     return {gear,open,buy,paintStall,info:()=>({owned:Object.keys(o.owned).length,dust:o.dust,equip:{...o.equip},serial:o.serial,opened:o.opened,items:ITEMS.length,stall:!!wall}),
       _set(v){Object.assign(o,v);save();redress();},_draw:(pid,n=1)=>{const p=PACKS.find(x=>x.id===pid),c={c:0,r:0,e:0,s:0};for(let i=0;i<n;i++)for(const it of draw(p))c[it.rar]++;return c;}};})();
-  function makeHorse(h,index){const model=makeSculptedHorse(T,h,{geometry:geo}),tack=addTackAndRider(T,model,tackLook(h));tack.rider.visible=false;tack.saddleGroup.visible=!!G.tackOf(h).saddle;const starts=[[-4,5],[3,4],[-3,9],[4,10],[-6,1.5],[6.5,6.5],[0,13.5],[-8,8]],start=starts[index%starts.length].map((v,k)=>v+(index>=starts.length?(k?2.6:-2.6)*Math.floor(index/starts.length):0));place(model.root,start[0],start[1]);model.root.rotation.y=[.7,-.6,1.1,-1.4,2.2,-2.4,.2,1.8][index%8];const name=label(h.name,start[0],4.5*model.scale,start[1],2.5);return {...model,model,tack,data:h,name,area:'outdoor'};}
+  // Overnight 2026-12-09: baby foals are small and bouncy; retired horses live in the Pasture, greyed by age.
+  function horseExtras(h,model,index){const rec=(RanchUI.horse?.(h.id))||h,now=Date.now();const out={};
+    if(G.isBabyFoal?.(rec,now)){const fs=G.foalScale?.(rec,now)??.55;model.root.scale.multiplyScalar(fs);out.scale=(model.scale||1)*fs;out._baby=true;out._hop=Math.random()*6;}
+    if(rec.retired){out._retired=true;const g=G.greyAmount?.(rec,now)||.35;if(g>0){const grey=new T.Color();model.root.traverse(o=>{if(!o.isMesh||!o.material)return;/* round 2: the coat is vertex colours (material.color is white), so grey the colour attribute on a private copy */const vc=(Array.isArray(o.material)?o.material:[o.material]).some(m=>m.vertexColors),ca=o.geometry?.attributes?.color;if(vc&&ca){o.geometry=o.geometry.clone();const a=o.geometry.attributes.color;for(let i=0;i<a.count;i++){const r=a.getX(i),gg=a.getY(i),b=a.getZ(i),l=r*.3+gg*.59+b*.11;a.setXYZ(i,r+(l-r)*g,gg+(l-gg)*g,b+(l-b)*g);}a.needsUpdate=true;}const one=m=>{if(!m.color)return m;m=m.clone();const l=m.color.r*.3+m.color.g*.59+m.color.b*.11;grey.setRGB(l,l,l);m.color.lerp(grey,g);return m;};o.material=Array.isArray(o.material)?o.material.map(one):one(o.material);});}}
+    return out;}
+  function makeHorse(h,index){const model=makeSculptedHorse(T,h,{geometry:geo}),extra=horseExtras(h,model,index),tack=addTackAndRider(T,model,tackLook(h));tack.rider.visible=false;tack.saddleGroup.visible=!!G.tackOf(h).saddle&&!extra._retired;const starts=[[-4,5],[3,4],[-5.8,11.6],[4,10],[-6,1.5],[6.5,6.5],[0,13.5],[-8,8]],start=starts[index%starts.length].map((v,k)=>v+(index>=starts.length?(k?2.6:-2.6)*Math.floor(index/starts.length):0));place(model.root,start[0],start[1]);model.root.rotation.y=[.7,-.6,1.1,-1.4,2.2,-2.4,.2,1.8][index%8];if(extra._retired){const k=index*7919%997,px=PASTURE.x0+5+(k%19),pz=PASTURE.z0+8+((k*13)%40);place(model.root,px,pz);start[0]=px;start[1]=pz;}const name=label(h.name,start[0],2.7*(extra.scale||model.scale)+.5,start[1],2.5);return {...model,model,tack,data:h,name,area:'outdoor',...extra};}
   const companions=horses.map(makeHorse);
   // You on foot: the same chibi character as the jockey. root stays put when the look changes; only the figure inside is swapped.
-  function figure(l){const c=makeChibiCharacter(T,l);c.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});return c;}
-  function makeAvatar(){const root=new T.Group(),me={root,char:figure(look),update(dt,o){me.char.update(dt,o);},setLook(l){me.char.dispose();me.char=figure(l);root.add(me.char.root);}};root.add(me.char.root);place(root,0,9.7);return me;}
+  function figure(l,o){const c=makeChibiCharacter(T,l,o);c.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});return c;}
+  function makeAvatar(){const root=new T.Group(),me={root,char:figure(look,{showHair:true}),update(dt,o){me.char.update(dt,o);},setLook(l){me.char.dispose();me.char=figure(l,{showHair:true});root.add(me.char.root);}};root.add(me.char.root);place(root,0,9.7);return me;}
   function applyLook(l){look=l;avatar.setLook(l);companions.forEach(dress);try{WN.reset();}catch{}}
   // Saddle and bridle colours from riding.mjs: plain tan for the free tack, the chosen colour once upgraded; no saddle until it's on.
-  function tackLook(data){const t=G.tackOf(data);return {look:winterNow?{...look,winter:winterNow}:look,saddle:G.tackColor(t.saddle),bridle:G.tackColor(t.bridle),packs:TP.gear()};}
-  function dress(h){const shown=h.tack.rider.visible;h.tack.dispose?.();h.tack.rider.parent?.remove(h.tack.rider);h.tack=addTackAndRider(T,h.model,tackLook(h.data));h.tack.rider.visible=shown;h.tack.saddleGroup.visible=!!G.tackOf(h.data).saddle;}
+  function tackLook(data){const t=G.tackOf(data);return {showHair:true,look:winterNow?{...look,winter:winterNow}:look,saddle:G.tackColor(t.saddle),bridle:G.tackColor(t.bridle),packs:TP.gear()};}
+  function dress(h){const shown=h.tack.rider.visible;h.tack.dispose?.();h.tack.rider.parent?.remove(h.tack.rider);h.tack=addTackAndRider(T,h.model,tackLook(h.data));h.tack.rider.visible=shown;h.tack.saddleGroup.visible=!!G.tackOf(h.data).saddle&&!h._retired;}
   const avatar=makeAvatar();
   const ringGeometry=geo(new T.TorusGeometry(.94,.075,7,32));
   const gates=MARKERS.map((point,i)=>{const group=new T.Group();const ring=mesh(group,ringGeometry,'#e5b45f',0,2,0);box(group,'#aa8a56',-1.2,.8,0,.13,1.6,.13);box(group,'#aa8a56',1.2,.8,0,.13,1.6,.13);place(group,point.x,point.z);const number=label(String(i+1),point.x,3.6,point.z,1.2);return {group,ring,number};});
@@ -403,6 +417,8 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   // While you care, the barn around your bay is hidden and the full home stall (walls, window, trough, door) stands in
   // with its own warm lights, so the view is exactly the old home stall. Walking off swaps back to the barn bay.
   const homeStall=buildStall(T);careRoot.add(homeStall.group);homeStall.setBay(true);
+  // v163: the Shows & Events poster on the stall wall, under the window (tap it in the stall: openEvents).
+  const posterTex=posterTexture(T),stallPoster=posterMesh(T,posterTex,{w:.78,h:1.04});stallPoster.position.set(1.4,2.75,-3.3+.12);homeStall.group.add(stallPoster);
   // The barn's own bucket and hay net for that bay would sit inside the home stall; it has its own trough.
   for(const o of expansion.interior.children)if(o.position.x<-17.5&&o.position.z<-5&&o.position.z>-15&&o.position.y>.5&&o.position.y<3)o.visible=false;
   try{homeStall.setDecor(loadStall(),companions[myIndex]?.data.name||'');}catch{}
@@ -411,7 +427,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     if(on){hiddenForCare=expansion.interior.children.filter(o=>o!==careRoot&&o.visible);hiddenForCare.forEach(o=>o.visible=false);}
     else{hiddenForCare.forEach(o=>o.visible=true);hiddenForCare=[];}}
   let care=null,caring=false,careMix=0;// careMix: 0 barn light … 1 stall light, ramped in frame over the camera glide (v93)
-  try{const me=companions[myIndex],cb=window.TrottCare||{};if(me)care=createHomeHorse({horse:me.data,onCare:cb.onCare,basket:cb.basket,drawCarrot:cb.drawCarrot,rest:()=>cb.rest?cb.rest(me.data):100,world:{root:careRoot,camera,stall:homeStall,onLeave:()=>leaveCare()}});
+  try{const me=companions[myIndex],cb=window.TrottCare||{};if(me)care=createHomeHorse({horse:me.data,onCare:cb.onCare,basket:cb.basket,drawCarrot:cb.drawCarrot,rest:()=>cb.rest?cb.rest(me.data):100,world:{root:careRoot,camera,stall:homeStall,onLeave:()=>leaveCare(),poster:stallPoster,onEvents:()=>openEvents()}});
     if(care){care.setActive(false);view.append(care.el);}}catch(err){console.warn('stall care unavailable',err);care=null;}
   // v96 (Yoshi): your horse stands in its stall at the same spot and angle as the care view, not square to the hall.
   function standHome(h,i){if(i===myIndex&&care){const hw=care.horseWorld();h.root.position.set(hw.pos.x,0,hw.pos.z);h.root.rotation.y=hw.yaw;return;}const b=bay(i);h.root.position.set(b.x,0,b.z);h.root.rotation.y=Math.PI/2;}
@@ -468,7 +484,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   const cornDay=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
   const corn=createCornMaze({T,scene:outdoors,layout:cornLayout('corn-'+cornDay),groundY:(x,z)=>chunks.surfaceHeight(x,z),prepMaterial:seeThrough,quality:renderer.simpleGraphics?'simple':'full'});
   const CORN_KEY='trottville-cornmaze-v1';let cornSave;try{cornSave=JSON.parse(localStorage.getItem(CORN_KEY))||{};}catch{cornSave={};}if(cornSave.day!==cornDay)cornSave={day:cornDay,home:false,golden:false};
-  let cornLoot=0,cornTold=false,cornActive=true,cornCam=0,talkK=0,restFor=0;const talkPos=new T.Vector3(),talkLook=new T.Vector3(),_talkAt=new T.Vector3();const CORN_PAY={apple:2,horseshoe:5,golden:25};
+  let cornLoot=0,cornTold=false,cornActive=true,cornCam=0,talkK=0,restFor=0;let talkFace=null;const talkPos=new T.Vector3(),talkLook=new T.Vector3(),_talkAt=new T.Vector3();const CORN_PAY={apple:2,horseshoe:5,golden:25};
   // Legends (note #19): garden bed, rainbow's end, moonlit unicorn, stargazing, pegasus. Callbacks read live state.
   let skyNight=0;
   // v111 "Pretty effects" (✨ switch beside Sounds/Music; localStorage trottville-gfx = 'full' | 'lite'): the bloom +
@@ -485,7 +501,21 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   // 2026-11-15 playtest: an 8-tap barn game paid 20 every time (200+/min). First finish of each game a day pays 20, replays 5.
   function barnPayFirst(id){const day=new Date().toISOString().slice(0,10),k='trottville-barnpay';let v;try{v=JSON.parse(localStorage.getItem(k));}catch{}if(v?.day!==day)v={day,ids:[]};if(v.ids.includes(id))return false;v.ids.push(id);try{localStorage.setItem(k,JSON.stringify(v));}catch{}return true;}
   const legendCtx=()=>({x:position.x,z:position.z,mounted:!!mounted,speed:moveSpeed,night:skyNight,kind:sky.kind,area,place:nearestPlace,heading:(mounted?mounted.root:avatar.root).rotation.y});
-  const outdoorObstacles=[...OBSTACLES,...town.obstacles,...acts.obstacles,...expansion.obstacles,...stations.obstacles,...cloudstep.obstacles,...corn.obstacles,...skiLift.obstacles,...legendsWorld.obstacles];
+  const outdoorObstacles=[...pastureFence(),...runwayObstacles(),...OBSTACLES,...town.obstacles,...acts.obstacles,...expansion.obstacles,...stations.obstacles,...cloudstep.obstacles,...corn.obstacles,...skiLift.obstacles,...legendsWorld.obstacles];
+  // Overnight 2026-12-09: Pasture (world-pasture.js), Gallop Runway (world-runway.js), Whistle + 🎤 (world-call.js).
+  let mountedSpeed=0,pasture=null,runway=null,runTimer=null,runClock=0,whistleBtn=null,micBtn=null,voice=null,inViewT=0;const _iv=new T.Vector3();
+  function horseInView(h){if(!h||h.area!==area||!h.root.visible)return false;const p=h.root.position;if(Math.hypot(p.x-position.x,p.z-position.z)>45)return false;
+    _iv.set(p.x,p.y+1.2*(h.scale||1),p.z).project(camera);return _iv.z<1&&Math.abs(_iv.x)<.95&&Math.abs(_iv.y)<.95;}
+  function petFoal(h){h._boost=2.4;sfx('nicker',{rate:1.41});tell('💛 '+h.data.name+' hops and bounces! Foals ride from a week old.',3);}
+  function worldExtras(delta,now){
+    if(area==='outdoor'&&!pasture&&Math.hypot(position.x-277,position.z+62)<260){const gy=(x,z)=>chunks.surfaceHeight(x,z);
+      pasture=createPasture({T,parent:outdoors,groundY:gy,coarse:!pretty||touchy});runway=buildRunway({T,parent:outdoors,groundY:gy});runTimer=createRunwayTimer({tell,host});}
+    if(pasture){pasture.group.visible=area==='outdoor';if(area==='outdoor'){const movers=[{x:position.x,z:position.z,r:mounted?3.5:2.6},/* round 2: and out of the camera lens */{x:camera.position.x,z:camera.position.z,r:2.6}];if(called?.arriving)movers.push({x:called.root.position.x,z:called.root.position.z,r:4.5});pasture.update(delta,{px:position.x,pz:position.z,movers});}}
+    if(runway)runway.group.visible=area==='outdoor';
+    /* round 2: time the runway on the game clock (the same delta that moves the horse), not the wall clock: slow frames are capped, so wall time read too slow */runClock+=delta;if(runTimer&&area==="outdoor"&&mounted)runTimer.step(position.x,position.z,(mountedSpeed||0),runClock,mounted.data);
+    for(const h of companions){if(!h._baby)continue;h._boost=Math.max(0,(h._boost||0)-delta);if(!h.root.visible||h===mounted)continue;h._hop+=delta*(h._boost?10:5);
+      const amp=h._boost?.55:.13,p=h.root.position;p.y=groundY(p.x,p.z)+Math.abs(Math.sin(h._hop))*amp*(h.scale||1);}
+    if((inViewT-=delta)<=0){inViewT=.2;const out=!mounted&&!caring&&!nearest()&&!horseInView(called);$('#world-mount')?.classList.toggle('is-out',out);}}
   // Riding: the shop doorways are shut to horses too (you walk in on foot; your horse waits at the rail).
   const _lanternDir=new T.Vector3();
   // ===== Wave A (note #42, v113): natural jumps + combos, blossom speed lanes, wind gusts, ghost rider =====
@@ -536,7 +566,37 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
       if(now<boostUntil){f*=1.3;if(pretty&&Math.random()<.35)motes.emit('sparkle',position.x,groundY(position.x,position.z)+.6,position.z,1);}
       if(gust&&heading!=null){const al=Math.cos(heading-gust.a);f*=al>0?1+.16*al:1+.07*al;}
       return f;}
-    function gustStep(now){if(area!=='outdoor'){gust=null;return;}if(!gust&&now>nextGust){const a=Math.random()*Math.PI*2;gust={a,until:now+9000};nextGust=now+70000+Math.random()*60000;
+    // v175 wind wisps (owner: "some sort of wisp of lines that show wind direction"): during a gust, thin white streaks
+    // blow through the air in the gust's direction. Riding WITH it (the +16% boost), they gather close round you and brighten.
+    // One mesh, 14 ribbons of 10 points, rebuilt on the CPU each frame (camera-facing), so it is cheap on phones.
+    const WN=14,WP=10,wPos=new Float32Array(WN*WP*2*3),wCol=new Float32Array(WN*WP*2*4),wisps=[];let wMesh=null,wLast=0,wTail=0;
+    function wispMesh(){if(wMesh)return wMesh;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(wPos,3).setUsage(T.DynamicDrawUsage));g.setAttribute('color',new T.BufferAttribute(wCol,4).setUsage(T.DynamicDrawUsage));
+      const idx=[];for(let w=0;w<WN;w++)for(let i=0;i+1<WP;i++){const a=(w*WP+i)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}g.setIndex(idx);
+      wMesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false}));wMesh.frustumCulled=false;wMesh.renderOrder=3;outdoors.add(wMesh);return wMesh;}
+    const _wa=new T.Vector3(),_wb=new T.Vector3(),_wc=new T.Vector3();
+    function wispSpawn(w,tail){const dx=Math.sin(gust.a),dz=Math.cos(gust.a),near=tail>.3&&Math.random()<.6;
+      // Spawn where you can see it: in front of the camera (8–24 m out, ±8 m to the side), or right round the rider when riding with it.
+      let cx,cz;if(near){const b=Math.random()*Math.PI*2,r=1.2+Math.random()*2.5;cx=position.x+Math.cos(b)*r;cz=position.z+Math.sin(b)*r;}
+      else{camera.getWorldDirection(_wc);_wc.y=0;_wc.normalize();const d=8+Math.random()*16,side=(Math.random()-.5)*16;cx=camera.position.x+_wc.x*d-_wc.z*side;cz=camera.position.z+_wc.z*d+_wc.x*side;}
+      w.t=0;w.life=1+Math.random()*.8;w.v=10+Math.random()*6+(near?moveSpeed:0);const half=w.v*w.life*.5;w.x=cx-dx*half;w.z=cz-dz*half;
+      w.y=groundY(cx,cz)+(near?1.3+Math.random()*2.2:.6+Math.random()*3);w.len=3.5+Math.random()*3.5;w.ph=Math.random()*6.28;w.amp=.15+Math.random()*.25;w.on=true;w.near=near;}
+    function wispStep(now){const dt=Math.min(.1,(now-(wLast||now))/1000);wLast=now;const want=gust&&area==='outdoor'?1:0;
+      if(!want&&!wisps.some(w=>w.on)){if(wMesh)wMesh.visible=false;return;}const m=wispMesh();m.visible=true;
+      const head=ride?.heading??mounted?.root.rotation.y;wTail+=((gust&&mounted&&head!=null&&moveSpeed>2.5?Math.max(0,Math.cos(head-gust.a)):0)-wTail)*Math.min(1,dt*3);
+      const n=pretty?WN:9,dx=gust?Math.sin(gust.a):0,dz=gust?Math.cos(gust.a):0;
+      for(let k=0;k<WN;k++){let w=wisps[k];if(!w)w=wisps[k]={on:false,ph:0,amp:0,len:1,x:0,y:0,z:0,t:0};/* overnight 2026-12-09: unspawned wisps had ph undefined → NaN verts (the NaN bounding-sphere error) */
+        if(!w.on&&want&&k<n&&Math.random()<dt*4)wispSpawn(w,wTail);
+        if(w.on){w.t+=dt;w.x+=dx*w.v*dt;w.z+=dz*w.v*dt;if(w.t>w.life)w.on=false;}
+        const fade=w.on?Math.sin(Math.PI*Math.min(1,w.t/w.life)):0,alpha=fade*(w.near?.7+.3*wTail:.55);
+        for(let i=0;i<WP;i++){const u=i/(WP-1),along=(u-1)*(w.len||1),wig=Math.sin(w.ph+u*4+(w.t||0)*5)*(w.amp||0)*u;
+          _wa.set((w.x||0)+dx*along-dz*wig,(w.y||0)+Math.sin(w.ph+u*3)*.08,(w.z||0)+dz*along+dx*wig);
+          _wb.set(dx,0,dz);_wc.subVectors(camera.position,_wa).normalize();_wb.cross(_wc).normalize().multiplyScalar(.045*(w.near?1.2:1)*(.4+.6*Math.sin(Math.PI*u)));
+          const o=(k*WP+i)*6;wPos[o]=_wa.x+_wb.x;wPos[o+1]=_wa.y+_wb.y;wPos[o+2]=_wa.z+_wb.z;wPos[o+3]=_wa.x-_wb.x;wPos[o+4]=_wa.y-_wb.y;wPos[o+5]=_wa.z-_wb.z;
+          const c=(k*WP+i)*8,al=alpha*Math.sin(Math.PI*u);for(const q of [c,c+4]){wCol[q]=1;wCol[q+1]=1;wCol[q+2]=1;wCol[q+3]=al;}}}
+      m.geometry.attributes.position.needsUpdate=true;m.geometry.attributes.color.needsUpdate=true;
+      // Riding with the gust: a few sparkles stream past the rider too.
+      if(pretty&&wTail>.5&&Math.random()<dt*6*wTail)motes.emit('sparkle',position.x-dx*1.5,groundY(position.x,position.z)+1.6+Math.random(),position.z-dz*1.5,1);}
+    function gustStep(now){wispStep(now);if(area!=='outdoor'){gust=null;return;}if(!gust&&now>nextGust){const a=Math.random()*Math.PI*2;gust={a,until:now+9000};nextGust=now+70000+Math.random()*60000;
         const from=DIRS[Math.round(((a+Math.PI)%(Math.PI*2))/(Math.PI/4))%8];sfx('whoosh',{vol:.8});tell(`💨 A gust of wind from the ${from}!${mounted?' Ride with it for a boost.':''}`,3);}
       if(gust){if(now>gust.until){gust=null;return;}if(pretty)for(let i=0;i<2;i++){const r=4+Math.random()*10,b=Math.random()*Math.PI*2,x=position.x+Math.cos(b)*r,z=position.z+Math.sin(b)*r;motes.emit('petal',x,groundY(x,z)+1+Math.random()*3,z,1);}}}
     // Ghost rider: your best ridden run of each course plays back as a pale horse to race against.
@@ -551,7 +611,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
       if(!ghostPath||!ghost)return;const t=now-ghostT0;let i=ghostPath.findIndex(p=>p[2]>t);if(i<0){ghost.root.visible=false;return;}if(i===0)i=1;
       const A=ghostPath[i-1],B=ghostPath[i],k=(t-A[2])/Math.max(1,B[2]-A[2]),x=A[0]+(B[0]-A[0])*k,z=A[1]+(B[1]-A[1])*k;
       ghost.root.position.set(x,groundY(x,z),z);ghost.root.rotation.y=Math.atan2(B[0]-A[0],B[1]-A[1]);ghost.update(delta);}
-    return {ok,step(_n,delta){const now=performance.now();if(!built)build();jumpStep(now);gustStep(now);ghostStep(now,delta);},speedFactor,ghostStart,ghostStop,ghostSave,info:()=>({jumps:jumps.length,lanes:lanes.length,gust:!!gust,lanePts:lanes.map(l=>l[0]),jumpPts:jumps.filter((_,i)=>i%3===0).map(j=>[j.x,j.z])}),gustNow(){nextGust=0;}};})();
+    return {ok,step(_n,delta){const now=performance.now();if(!built)build();jumpStep(now);gustStep(now);ghostStep(now,delta);},speedFactor,ghostStart,ghostStop,ghostSave,info:()=>({jumps:jumps.length,lanes:lanes.length,gust:!!gust,gustA:gust?.a??null,wisps:wisps.filter(w=>w.on).length,wispVis:!!wMesh?.visible,lanePts:lanes.map(l=>l[0]),jumpPts:jumps.filter((_,i)=>i%3===0).map(j=>[j.x,j.z])}),gustNow(){nextGust=0;}};})();
   // ===== Wave B (note #42, v113): 100 lost horseshoes, wildflower book, message bottles + treasure map, bug jar, scrapbook =====
   const WB=(()=>{const KEY='trottville-collect-v1';let c={};try{c=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
     c.shoes||=[];c.flowers||={};c.bottles||=[];c.treasure||=false;c.bugs||={};c.bugDay||={};c.photos||={};
@@ -1145,7 +1205,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
       paint();}
     function paint(){if(!built)return;for(const g of G){const open=!!o.chest[g.id];g.chest.m.getObjectByName('lid').rotation.x=open?-1.1:0;}}
     const nearG=(ctx,r)=>G.find(g=>Math.hypot(ctx.x-g.x,ctx.z-g.z)<g.R+r);
-    function prompt(ctx){if(ctx.area!=='outdoor')return null;
+    function prompt(ctx){if(ctx.area!=='outdoor'||!built)return null;   // v163: the world can now open outdoors, before these are built
       const c=G.find(g=>Math.hypot(ctx.x-g.chest.x,ctx.z-g.chest.z)<2.2);if(c)return o.chest[c.id]?c.name+' (chest empty)':'Open the chest';
       const v=G.find(g=>g.box&&Math.hypot(ctx.x-g.box.x,ctx.z-g.box.z)<2.2);if(v&&!o.veil)return 'Buy a bee veil · 20 🪙';
       const g=nearG(ctx,3);if(g&&!g.inside&&Math.hypot(ctx.x-g.x,ctx.z-g.z)>g.R-1&&!g.ok())return '🔒 '+g.name;return null;}
@@ -1180,11 +1240,16 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   stamps=normalizeStamps(stamps,horses.map(h=>h.id));
   let hoofDist=0,mounted=null,called=companions.find(h=>h.data.id===preferredHorse)||companions[0],yaw=Math.PI*.22,pitch=.26,cameraDistance=11,canter=false,jump=0,jumpVelocity=0,phase=0,totalDistance=0,disposed=false,raf=0,lastTime=performance.now(),lastHUD=0,lastRender=0,messageUntil=0;
   const keys=new Set(),position={x:0,z:9.7},cameraTarget=new T.Vector3(position.x,1.5,position.z),aim=new T.Vector3(),cameraRay=new T.Raycaster(),cameraDirection=new T.Vector3();
-  let hoofHold=0,stepHold=0,ride=null,walkPath=[],walkGoal=null,walkStalled=0,mountOnArrival=null,doOnArrival=null,moveSpeed=0,stick=null;
+  // v168 (rider jitter): the ridden gait has a little give around each speed line, so a gallop that settles right at
+  // 7 (stamina, wind, trust) doesn't flip trot ↔ canter every few frames and jolt the rider's lean.
+  const riddenGait=(was,v)=>v>(was==='canter'?6.6:7.2)?'canter':v>(was==='trot'||was==='canter'?3.3:3.8)?'trot':'walk';
+  const COAST_MS=700,TAP_GAP=320,coasting=()=>!!coast&&!!mounted&&performance.now()<coast.until;   // v170 double-tap jump
+  let hoofHold=0,stepHold=0,ride=null,walkPath=[],walkGoal=null,walkStalled=0,mountOnArrival=null,doOnArrival=null,moveSpeed=0,stick=null,coast=null,lastTap=null,tapWalkT=0,autoRide=false,fogLast=null;
   const groundRay=new T.Raycaster(),tapPoint=new T.Vector2();
   const destination=new T.Mesh(geo(new T.RingGeometry(.40,.61,32)),mat('#f3d58d',{side:T.DoubleSide,depthWrite:false}));
   destination.rotation.x=-Math.PI/2;destination.visible=false;destination.renderOrder=3;scene.add(destination);
-  function cancelWalk(){mapTrip=null;mountOnArrival=null;doOnArrival=null;walkPath=[];walkGoal=null;walkStalled=0;destination.visible=false;$('#world-walk-stop').hidden=true;host.dataset.walking='false';}
+  function cancelWalk(){if(autoRide)fogLast={x:position.x,z:position.z};mapTrip=null;autoRide=false;   // after an auto-ride, clouds clear only once YOU move
+  mountOnArrival=null;doOnArrival=null;walkPath=[];walkGoal=null;walkStalled=0;destination.visible=false;$('#world-walk-stop').hidden=true;host.dataset.walking='false';}
   let touchy=matchMedia('(pointer: coarse)').matches;const keyHint=t=>String(t).replace(/ · ([A-Z])$/,touchy?'':' ($1)');document.querySelectorAll('.world-keys-help').forEach(e=>e.hidden=touchy);host.classList.toggle('is-touch',touchy);const setTouchy=v=>{if(v===touchy)return;touchy=v;host.classList.toggle('is-touch',v);pillText='';document.querySelectorAll('.world-keys-help').forEach(e=>e.hidden=v);try{updateHUD();updateAdventureHUD();}catch{}};
   addEventListener('pointerdown',e=>setTouchy(e.pointerType!=='mouse'),{capture:true,passive:true});addEventListener('keydown',()=>setTouchy(false),{capture:true,passive:true});
   function setButtonLabel(id,text){text=keyHint(text);const button=$(id);button.setAttribute('aria-label',text);button.title=text;const caption=button.querySelector('.world-icon-caption');if(caption&&id==='#world-mount')caption.textContent=text.startsWith('Dismount')?'Dismount':text.startsWith('Mount')?'Mount':text.startsWith('Ride')?'Ride':text.startsWith('Back')?'Back':'Call';if(caption&&id==='#world-interact'){const w=(text.match(/^[A-Za-z]+/)||['Use'])[0];caption.textContent=w.length<=8?w:'Use';}const tooltip=button.querySelector('.world-tooltip');if(tooltip)tooltip.textContent=text;}
@@ -1229,6 +1294,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   let tapAge=9,hintAt=0,hintT=null;
   function pulseAt(p){tapAge=0;tapRing.position.set(p.x,(area==='outdoor'?groundY(p.x,p.z):0)+.08,p.z);tapRing.visible=true;}
   // v160: first ride only, a little pulsing bubble on the saddle: "Tap the saddle to get off" (there's no Get-off icon up top).
+  // v167 (polish step 3): no longer shown: the dock's centre button now says "Get off", so the bubble said it twice.
   let saddleHint=null;const SADDLE_KEY='trottville-saddle-hint';
   function saddleHintStart(){try{if(localStorage.getItem(SADDLE_KEY))return;localStorage.setItem(SADDLE_KEY,'1');}catch{}
     saddleHint?.el.remove();const el=document.createElement('div');el.className='saddle-hint';el.setAttribute('role','status');el.innerHTML='<i></i><b>Tap the saddle to get off</b>';
@@ -1239,7 +1305,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   function tickTapRings(dt){tickSaddleHint(dt);if(tapRing.visible){tapAge+=dt;const k=Math.min(1,tapAge/.6);tapRing.scale.setScalar(1+k*.8);tapRing.material.opacity=.95*(1-k);if(k>=1)tapRing.visible=false;}
     const now=performance.now();if(now-hintAt>300){hintAt=now;hintT=null;if(!mounted?.loaner||true){let bd=12;for(const t of tapTargets()){const p=t.stand||t,d=Math.hypot(p.x-position.x,p.z-position.z);if(d<bd&&d>1.2){bd=d;hintT=p;}}}}
     if(hintT&&!caring&&!irisBusy){hintRing.visible=true;hintRing.position.set(hintT.x,(area==='outdoor'?groundY(hintT.x,hintT.z):0)+.06,hintT.z);hintRing.material.opacity=.35+.25*Math.sin(now/420);}else hintRing.visible=false;}
-  function requestWalk(clientX,clientY){
+  function requestWalk(clientX,clientY,{things=false}={}){
     if(adventureUI?.dialog.open)return;
     closeCompactPanels();const rect=renderer.domElement.getBoundingClientRect();
     tapPoint.set((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1);
@@ -1248,6 +1314,11 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     {const list=[...peers.values()].filter(p=>p.group.visible),hit=list.length&&groundRay.intersectObjects(list.map(p=>p.group),true)[0];
       if(hit){const inside=root=>{let o=hit.object;while(o){if(o===root)return true;o=o.parent;}return false;},p=list.find(q=>inside(q.group));
         if(p){if(network?.v2)openProfile(p.name,{focus:p.mounted&&!inside(p.person.root)?'horse':'rider'});else tell('That’s '+p.name+(p.mounted?' on their horse':'')+'.',3);return;}}}
+    // v181: people come FIRST (before your own horse/rider): riding toward a ❗ person puts them right over your horse on screen,
+    // and the tap used to go to the horse (whinny) or do nothing. Tapping a quest giver: talk when close, otherwise go over to them first. talk when close, otherwise go over to them first.
+    if(area==='outdoor'&&quests){const g=quests.hit(groundRay)||quests.pick(clientX,clientY,rect);if(g){const d=Math.hypot(g.x-position.x,g.z-position.z),talkNow=()=>quests.talk(g.id,{x:position.x,z:position.z,mounted:!!mounted});if(d<5){talkNow();return;}const k=1.9/Math.max(d,.01);if(walkTo({x:g.x+(position.x-g.x)*k,z:g.z+(position.z-g.z)*k})){doOnArrival=talkNow;tell((mounted?'Riding':'Walking')+' over to '+g.name+'.',2);}return;}}
+    // v107: farm and town hosts get the same easy screen-space tap as quest givers.
+    if(area==='outdoor'){const h=hostPick(clientX,clientY,rect);if(h){actOn({x:h.x,z:h.z,reach:3.4});return;}}
     // v110 (Yoshi): while riding, tap your rider to hop down, or the horse's head for a whinny mid-stride.
     if(mounted&&mounted.root.visible){const part=ridePart(clientX,clientY,rect);
       if(part==='rider'){dismount();return;}
@@ -1259,10 +1330,6 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
       if(o){if(nearSaddler()){talkToOtis();return;}if(mounted){tell('Otis: Hop down and come in on foot, the tack room is a squeeze for horses.',4);return;}if(walkTo(TACK_SPOT))doOnArrival=()=>talkToOtis();return;}
       const k=keeper&&groundRay.intersectObject(keeper.root,true)[0];
       if(k){if(nearKeeper()){talkToHazel();return;}if(mounted){tell(NO_HORSES[0],3);return;}if(walkTo({x:COUNTER.x-1.6,z:COUNTER.z}))doOnArrival=()=>talkToHazel();return;}}
-    // Tapping a quest giver: talk when close, otherwise go over to them first.
-    if(area==='outdoor'&&quests){const g=quests.hit(groundRay)||quests.pick(clientX,clientY,rect);if(g){const d=Math.hypot(g.x-position.x,g.z-position.z),talkNow=()=>quests.talk(g.id,{x:position.x,z:position.z,mounted:!!mounted});if(d<3.4){talkNow();return;}const k=1.9/Math.max(d,.01);if(walkTo({x:g.x+(position.x-g.x)*k,z:g.z+(position.z-g.z)*k})){doOnArrival=talkNow;tell((mounted?'Riding':'Walking')+' over to '+g.name+'.',2);}return;}}
-    // v107: farm and town hosts get the same easy screen-space tap as quest givers.
-    if(area==='outdoor'){const h=hostPick(clientX,clientY,rect);if(h){actOn({x:h.x,z:h.z,reach:3.4});return;}}
     // Tapping a horse (its saddle, or anywhere on it) mounts it: right away when it is beside you, otherwise you walk over first.
     // Easier tap (2026-11-14): a miss within a fingertip (56 px) of a nearby horse's saddle still counts.
     {const tapped=companions.filter(h=>h!==mounted&&h.root.visible&&h.area===area),horseHit=groundRay.intersectObjects(tapped.map(h=>h.root),true)[0];
@@ -1277,6 +1344,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     // v102 (Yoshi: "just tap the person to talk or tap the door to enter"): tapping a thing does its action, walking or
     // riding over first when it is out of reach (doOnArrival → interact(), which acts on whatever is beside you).
     {const t=tapTarget();if(t){actOn(t);return;}}
+    if(things)return;
     const hit=groundRay.intersectObjects(area==='barn'?[expansion.floor,expansion.marketFloor]:[...lawn.children,cloudstep.mesh],false)[0];
     if(!hit){cancelWalk();tell('Tap a patch of ground to walk there.',2.5);return;}
     if(walkTo({x:hit.point.x,z:hit.point.z}))tell(mounted?'Riding to the golden marker.':'Walking to the golden marker.',2);
@@ -1286,11 +1354,12 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   const _rp=new T.Vector3(),_hp=new T.Vector3();
   const _sp=new T.Vector3();
   function ridePart(cx,cy,rect){const h=mounted,inside=(o,root)=>{while(o){if(o===root)return true;o=o.parent;}return false;};
-    const hit=groundRay.intersectObject(h.root,true).find(x=>x.object.visible&&x.object.isMesh);
-    if(hit){if(inside(hit.object,h.tack.rider))return 'rider';if(inside(hit.object,h.head))return 'head';}
+    // v177: screen distances first, so a hit on the head mesh with the finger nearer the rider still means "get off".
     const scr=v=>{v.project(camera);return v.z<1?{x:rect.left+(v.x+1)/2*rect.width,y:rect.top+(1-v.y)/2*rect.height}:null;};
     h.anchor.getWorldPosition(_rp);_rp.y+=.75*(h.scale||1);h.head.localToWorld(_hp.set(0,-.25,.38));
     const r=scr(_rp),hd=scr(_hp),dr=r?Math.hypot(r.x-cx,r.y-cy):1e9,dh=hd?Math.hypot(hd.x-cx,hd.y-cy):1e9;
+    const hit=groundRay.intersectObject(h.root,true).find(x=>x.object.visible&&x.object.isMesh);
+    if(hit){if(inside(hit.object,h.tack.rider))return 'rider';if(inside(hit.object,h.head))return dr<dh&&dr<56?'rider':'head';}
     // v160 (Yoshi: "my instinct is to tap the horse saddle in-game… to get off"): the saddle and the horse's back count as
     // the rider (get off); the head stays the whinny. Back = a hit near the saddle, not low on the legs or out at the rump.
     if(hit&&!inside(hit.object,h.tack.rider)&&!inside(hit.object,h.head)){if(dh<56)return 'head';const sc=h.scale||1;
@@ -1303,6 +1372,14 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     if(upClimb)return false;if(upY!=null){let y=upY,ok=true;const n=Math.ceil(Math.hypot(goal.x-position.x,goal.z-position.z)/.3);for(let i=1;i<=n&&ok;i++){const h=HT.at(position.x+(goal.x-position.x)*i/n,position.z+(goal.z-position.z)*i/n,y);if(h)y=h.y;else ok=false;}
       if(!ok){if(!quiet)tell('Up here, walk along the planks and stairs. Tap a spot on the same deck or bridge.',3);return false;}
       cancelWalk();walkPath=[{x:goal.x,z:goal.z}];walkGoal=goal;destination.position.set(goal.x,y+.12,goal.z);destination.visible=true;$('#world-walk-stop').hidden=false;setButtonLabel('#world-walk-stop','Stop walking');host.dataset.walking='true';return true;}
+    const route=planRoute(goal);
+    if(!route){cancelWalk();if(!quiet)tell(onCloudstep(goal.x,goal.z)?'Stay on the mountain trail. Tap a spot along the ledge.':'That spot is blocked. Try an open patch of ground.',3);return false;}
+    cancelWalk();if(!route.length)return true;walkPath=route;walkGoal=goal;
+    destination.position.set(goal.x,groundY(goal.x,goal.z)+.12,goal.z);destination.visible=true;
+    $('#world-walk-stop').hidden=false;setButtonLabel('#world-walk-stop',mounted?'Stop riding':'Stop walking');host.dataset.walking='true';return true;
+  }
+  // v164: the route planner on its own, so the gold trail can draw a route without walking it.
+  function planRoute(goal){const radius=mounted?.76:.4;
     const canWalk=(x,z)=>!isBlocked(x,z,radius)&& (area==='barn'?(inMarket()?Math.abs(x-MARKET.x)<12.6&&z>MARKET.z-20.6&&z<MARKET.z+24.6:Math.abs(x)<18.5&&Math.abs(z)<14.6):groundHeight(x,z)<2.6||wildness(x,z)>0||onCloudstep(x,z));
     const ground=(a,b)=>findGroundPath(a,b,canWalk,area==='barn'?(inMarket()?{bounds:26,center:{x:MARKET.x,z:MARKET.z+2}}:{bounds:19}):navOpts(a,b));
     // On Cloudstep a route follows the spiral ledge; from the plain it goes by the trailhead.
@@ -1311,14 +1388,15 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     else if(upB){const a=ground(position,gate),b=a&&climbRoute(gate,goal);route=a&&b?[...a,...b]:null;}
     else if(upA){const a=climbRoute(position,gate),b=a&&ground(gate,goal);route=a&&b?[...a,...b]:null;}
     else route=ground(position,goal);
-    if(!route){cancelWalk();if(!quiet)tell(onCloudstep(goal.x,goal.z)?'Stay on the mountain trail. Tap a spot along the ledge.':'That spot is blocked. Try an open patch of ground.',3);return false;}
-    cancelWalk();if(!route.length)return true;walkPath=route;walkGoal=goal;
-    destination.position.set(goal.x,groundY(goal.x,goal.z)+.12,goal.z);destination.visible=true;
-    $('#world-walk-stop').hidden=false;setButtonLabel('#world-walk-stop',mounted?'Stop riding':'Stop walking');host.dataset.walking='true';return true;
-  }
+    return route||null;}
   avatar.root.rotation.y=yaw+Math.PI;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   watchReturn((kind,n)=>tell(kind==='cancel'?'No card bought. Nothing was charged.':n?'Game Card added: +'+n.toLocaleString()+' stars! Spend them in Me → Outfits.':'Thanks! Your stars are on their way. Open Me → Card shop in a moment to collect them.',7));
+  // v164 (note #54): the HUD fades while you canter or gallop and comes straight back when you ease off.
+  // Not during timed rounds, runs or races (their status rides the HUD), sky rides or menus.
+  let calmT=0,calmOn=false;const calmStage=()=>$('#world-stage')||host;
+  function calmHud(dt){const fastNow=area==='outdoor'&&!!mounted&&moveSpeed>6.2&&!round&&!run&&!localRace&&!skyRide&&!chair&&!worldMap?.isOpen;
+    calmT=fastNow?calmT+dt:0;const want=calmT>.7;if(want!==calmOn){calmOn=want;calmStage().classList.toggle('hud-calm',want);}}
   function tell(text,seconds=4){$('#world-message').textContent=text;$('#world-message').classList.remove('quiet');messageUntil=performance.now()+seconds*1000;}
   // ---------- Riding: tack, stamina, race gear (riding.mjs, note #16) ----------
   // Stamina comes from how the horse is looked after at home; cloud and sample horses ride as well-kept horses.
@@ -1335,11 +1413,12 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
       saveWallet(res.wallet);paintCounters();const l={...look,outfit:G.RACE_OUTFIT};saveLook(l);applyLook(l);adventureUI.close();tell('Trail Rider outfit on. You’re ready to race!',4);then();};}
   function nearest(){const nearby=companions.filter(h=>Math.hypot(h.root.position.x-position.x,h.root.position.z-position.z)<3.6);return nearby.find(h=>h===called)||nearby.sort((a,b)=>Math.hypot(a.root.position.x-position.x,a.root.position.z-position.z)-Math.hypot(b.root.position.x-position.x,b.root.position.z-position.z))[0];}
   function updateStamps(){const values=mounted?(stamps[mounted.data.id]||[]):[];host.querySelectorAll('[data-stamp]').forEach((el,i)=>{el.classList.toggle('done',values.includes(i));el.textContent=values.includes(i)?'✓':String(i+1);});$('#world-stamps').setAttribute('aria-label',`${values.length} of 5 meadow markers visited`);$('#world-quest-title').textContent=values.length===5?'A lovely loop. A closer friendship.':'Ride the five meadow markers';$('#world-quest-hint').textContent=mounted&&area!=='outdoor'?'Ride out through the big barn doors to the meadow.':mounted?(values.length===5?'Loop complete! Switch companions or explore at your own pace.':`Visit the golden rings with ${mounted.data.name}. ${values.length} of 5 found.`):'Call a companion, then saddle up.';}
-  function updateHUD(){const nearby=nearest();$('#world-riding').textContent=mounted?'Riding '+mounted.data.name:'Exploring on foot';setButtonLabel('#world-mount',(caring&&companions[myIndex]?'Ride '+companions[myIndex].data.name:mounted?.loaner?'Back to the stable':mounted?'Dismount '+mounted.data.name:nearby?'Mount '+nearby.data.name:'Call '+called.data.name)+' · E');$('#world-distance').textContent=Math.round(totalDistance)+' m explored';host.querySelectorAll('[data-call-horse]').forEach(el=>el.classList.toggle('active',el.dataset.callHorse===(mounted||called).data.id));hud?.horse((mounted||called).data,!!mounted);
-    $('#world-location').textContent=inMarket()?'Hoofhaven Horse Market':area==='barn'?'Inside your barn':nearestPlace&&nearestPlace.distance<12?nearestPlace.name:position.x>-24&&position.x<9&&position.z>-11&&position.z<14?'The stable yard':'Meadow paths';updateStamps();}
+  function updateHUD(){const nearby=nearest();$('#world-riding').textContent=mounted?'Riding '+mounted.data.name:'Exploring on foot';setButtonLabel('#world-mount',(caring&&companions[myIndex]?'Ride '+companions[myIndex].data.name:mounted?.loaner?'Back to the stable':mounted?'Dismount '+mounted.data.name:nearby?'Mount '+nearby.data.name:'Mount '+called.data.name)+' · E');$('#world-distance').textContent=Math.round(totalDistance)+' m explored';host.querySelectorAll('[data-call-horse]').forEach(el=>el.classList.toggle('active',el.dataset.callHorse===(mounted||called).data.id));hud?.horse((mounted||called).data,!!mounted);
+    $('#world-location').textContent=inMarket()?'Hoofhaven Horse Market':area==='barn'?'Inside your barn':nearestPlace&&nearestPlace.distance<12?nearestPlace.name:inPasture(position.x,position.z,2)?'The Pasture':onRunway(position.x,position.z)?'Gallop Runway':position.x>-24&&position.x<9&&position.z>-11&&position.z<14?'The stable yard':'Meadow paths';updateStamps();}
   function dismount(){if(skyRide)return false;cancelWalk();if(!mounted)return;/* v98 (Yoshi): no hopping down on a test ride; Back to the stable ends it */if(mounted.loaner){tell('This is a test ride. Tap ↩ Back to the stable when you are done.',3);return false;}if(chair){tell('Stay in the saddle until the platform reaches the station.',3);return false;}const old=mounted;const options=[[2,0],[-2,0],[0,3],[0,-3]];let spot=options.map(([x,z])=>({x:position.x+x,z:position.z+z})).find(p=>!isBlocked(p.x,p.z,.4));if(!spot){tell('Find an open patch before dismounting.');return false;}scene.attach(avatar.root);avatar.root.scale.setScalar(1);position.x=spot.x;position.z=spot.z;avatar.root.position.set(position.x,groundY(position.x,position.z),position.z);avatar.root.rotation.set(0,old.root.rotation.y,0);avatar.root.visible=true;old.tack.rider.visible=false;mounted=null;canter=false;jump=0;jumpVelocity=0;old.name.visible=true;if(old.loaner){endLoan(false);updateHUD();return true;}tell('Back on foot. '+old.data.name+' is right here.');updateHUD();return true;}
   function callHorse(id){cancelWalk();closeCompactPanels();if(upY!=null||upClimb){tell('Climb down first. Your horse can’t come up here!',3);return;}if(area==='barn'&&inStore(position.x,position.z)){tell(SHOPKEEPER.name+': '+NO_HORSES[1],3);return;}if(inMarket()){tell('Your horse is waiting outside Hoofhaven. Walk up to a stall here for a free test ride!',4);return;}if(mounted&&!dismount())return;called=companions.find(h=>h.data.id===id)||called;const offsets=[[2.2,1.4],[-2.2,1.4],[0,-2.8],[0,2.8]];const spot=offsets.map(([x,z])=>({x:position.x+x,z:position.z+z})).find(p=>!isBlocked(p.x,p.z,.8));if(!spot){tell('Step into an open space to call your companion.');return;}whistle();called.area=area;called.root.visible=true;
     // Outdoors the horse starts just out of sight and canters in; indoors (or with no clear way in) it is simply there.
+    if(area==='outdoor'&&pasture&&inPasture(position.x,position.z,30)&&!called._baby){const sp=pasture.deepSpot(position.x,position.z);called.root.position.set(sp.x,groundY(sp.x,sp.z),sp.z);called.root.rotation.y=Math.atan2(position.x-sp.x,position.z-sp.z);called.arriving={gait:'trot',t:0,fade:null};horseFade(called,1);tell(called.data.name+' heard you! Watch the herd part…',3);return;}
     const from=area==='outdoor'?offCameraStart(called):null;
     if(from){called.root.position.set(from.x,groundY(from.x,from.z),from.z);called.root.rotation.y=Math.atan2(position.x-from.x,position.z-from.z);called.arriving={gait:'trot',t:0,fade:0};horseFade(called,0);tell(called.data.name+' heard you and is on the way!',3);}
     else{called.arriving=null;called.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);called.root.rotation.y=Math.atan2(position.x-spot.x,position.z-spot.z);{const why=rideBlockMsg(called);tell(why?called.data.name+' is beside you. '+why:called.data.name+' is beside you. Tap '+called.data.name+' to ride.',why?7:undefined);}}
@@ -1353,14 +1432,28 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     return fallback;}
   // Fade a horse in (0 → 1) while it trots up, as if from far away. Its meshes get their own material copies once.
   function horseFade(h,f){h.root.traverse(o=>{if(!o.isMesh||!o.material)return;const list=Array.isArray(o.material)?o.material:[o.material];
-    if(!o.userData.fadeOwn){o.material=Array.isArray(o.material)?list.map(m=>m.clone()):list[0].clone();o.userData.fadeOwn=list.map(m=>({t:m.transparent,o:m.opacity,dw:m.depthWrite}));}
+    // v164 (Yoshi: "why is that white horse outlined in black but not my horse?"): three's clone() drops onBeforeCompile, so
+    // the copied ink lost its outward push and hid inside the body. Keep the shader hook and its cache key.
+    const own=m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;return c;};
+    if(!o.userData.fadeOwn){o.material=Array.isArray(o.material)?list.map(own):own(list[0]);o.userData.fadeOwn=list.map(m=>({t:m.transparent,o:m.opacity,dw:m.depthWrite}));}
     (Array.isArray(o.material)?o.material:[o.material]).forEach((m,i)=>{const was=o.userData.fadeOwn[i]||o.userData.fadeOwn[0];const solid=f>=1;
       m.transparent=solid?was.t:true;m.opacity=was.o*Math.min(1,f);m.depthWrite=solid?was.dw:f>.6;m.needsUpdate=m.needsUpdate||solid;});});
     h.name.visible=f>=1&&h.name.visible;}
   // Moves an arriving horse toward you each frame; it keeps coming if you walk away, and fades in as it trots up from off screen, steers round fences, and only after 25 s is it simply beside you.
   // Idle horses outdoors (2026-11-13: Yoshi found several stood inside each other, not moving): each grazes where it
   // was left, now and then strolls a few metres round that spot, and they never stand inside each other or you.
-  function idleHorse(h,delta){const r=h.root;h.home=h.home||{x:r.position.x,z:r.position.z};const w=h.wander||(h.wander={wait:1+Math.random()*5,to:null,t:0});
+  // v177 ("when I talk to someone the horses are just interacting and not lined up like a conversation"): while you talk,
+  // free horses walk to a spot beside you on the side away from the talk camera (one, then the next further out),
+  // stand still and look at the speaker. They go back to grazing when the chat ends.
+  function stageHorse(h,delta,i){const r=h.root,F=talkFace;let ux=position.x-F.x,uz=position.z-F.z;const L=Math.hypot(ux,uz)||1;ux/=L;uz/=L;
+    const sx=uz,sz=-ux,cam=Math.sign((talkPos.x-position.x)*sx+(talkPos.z-position.z)*sz)||1,sc=h.scale||1,out=-cam*(3.4+2.6*i)*sc,back=(1.4+.9*i)*sc;
+    let tx=position.x+ux*back+sx*out,tz=position.z+uz*back+sz*out;if(isBlocked(tx,tz,.9)){tx=position.x+ux*(3.2+2.4*i)*sc;tz=position.z+uz*(3.2+2.4*i)*sc;}
+    const dx=tx-r.position.x,dz=tz-r.position.z,d=Math.hypot(dx,dz);let want,moved=false;h.home=null;
+    if(d>.35){const step=Math.min(d,3.2*delta),nx=r.position.x+dx/d*step,nz=r.position.z+dz/d*step;if(!isBlocked(nx,nz,.8)){r.position.set(nx,groundY(nx,nz),nz);want=Math.atan2(dx,dz);moved=true;}}
+    if(want==null)want=Math.atan2(F.x-r.position.x,F.z-r.position.z);const turn=want-r.rotation.y;r.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,delta*3);
+    if(h.wander){h.wander.to=null;h.wander.wait=2+Math.random()*3;}return moved?'walk':'stand';}
+  function idleHorse(h,delta){if(talkFace&&area==='outdoor'){const free=companions.filter(c=>c!==mounted&&!c.arriving&&c.root.visible&&c.area==='outdoor');return stageHorse(h,delta,Math.max(0,free.indexOf(h)));}
+    const r=h.root;h.home=h.home||{x:r.position.x,z:r.position.z};const w=h.wander||(h.wander={wait:1+Math.random()*5,to:null,t:0});
     if(w.to){const dx=w.to.x-r.position.x,dz=w.to.z-r.position.z,d=Math.hypot(dx,dz);w.t+=delta;
       if(d<.25||w.t>9){w.to=null;w.wait=4+Math.random()*10;}
       else{const step=Math.min(d,1.25*delta),nx=r.position.x+dx/d*step,nz=r.position.z+dz/d*step;if(isBlocked(nx,nz,.8)){w.to=null;w.wait=2;}else r.position.set(nx,groundY(nx,nz),nz);
@@ -1396,14 +1489,14 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
       o.connect(g).connect(audio.destination);o.start(t0+start);lfo.start(t0+start);o.stop(t0+start+len+.02);lfo.stop(t0+start+len+.02);}}catch{}}
   // Why this horse can't be ridden yet ('' = it can). Tack comes first, then taming.
   function rideBlockMsg(target){if(target.loaner)return null;const live=RanchUI.horse(target.data.id);if(live)target.data={...target.data,...live};const block=G.rideBlock(target.data);
-    if(block==='foal'){const left=G.RIDE_AT-G.ageMonths(target.data);return `${target.data.name} is a foal: too young to ride until 2 years old (${left} ${left===1?'day':'days'} to go).`;}
+    if(block==='foal'){const fd=G.FOAL_DAYS??7,left=Math.max(1,Math.ceil(fd-(G.ageDays?G.ageDays(target.data):fd-1)));return `${target.data.name} is a foal: too young to ride until a week old (${left} ${left===1?'day':'days'} to go). Pet it and watch it bounce!`;}
     if(block==='untamed')return `${target.data.name} isn’t tamed yet. Taming ${G.tamePct(target.data)}%: pet, brush and feed them in the stall, or work with them in the Taming Corral.`;
     if(block==='tack'){const miss=G.missingTack(target.data).map(G.pieceName);return `${target.data.name} needs tack before riding: ${miss.join(', ').replace(/, ([^,]*)$/,' and $1')}. Buy the 🎒 Starter Kit (all three) from Otis at the Tack Room counter in the barn.`;}
     return '';}
-  function mount(chosen){if(skyRide){tell('Not up here! Tap “Fly home” to land first.',3);return;}if(upY!=null||upClimb){tell('Climb down first. Horses wait on the ground.',3);return;}if(caring&&!chosen){const me=companions[myIndex],msg=me&&rideBlockMsg(me);if(msg){tell(msg,7);return;}leaveCare({ride:true});return;}cancelWalk();closeCompactPanels();if(chair){tell(mounted?'Stay in the saddle until the platform reaches the station.':'Sit tight! The chair lets you off at the station.',3);return;}if(mounted){if(mounted.loaner){backToStall();return;}dismount();return;}if(inMarket()&&!chosen?.loaner){tell('Your horse is waiting outside Hoofhaven. Walk up to a stall here for a free test ride!',4);return;}const target=chosen||nearest();if(!target){callHorse(called.data.id);return;}
+  function mount(chosen){if(skyRide){tell('Not up here! Tap “Fly home” to land first.',3);return;}if(upY!=null||upClimb){tell('Climb down first. Horses wait on the ground.',3);return;}if(caring&&!chosen){const me=companions[myIndex],msg=me&&rideBlockMsg(me);if(msg){tell(msg,7);return;}leaveCare({ride:true});return;}cancelWalk();closeCompactPanels();if(chair){tell(mounted?'Stay in the saddle until the platform reaches the station.':'Sit tight! The chair lets you off at the station.',3);return;}if(mounted){if(mounted.loaner){backToStall();return;}dismount();return;}if(inMarket()&&!chosen?.loaner){tell('Your horse is waiting outside Hoofhaven. Walk up to a stall here for a free test ride!',4);return;}if(chosen&&chosen._baby){petFoal(chosen);return;}const target=chosen||nearest();if(!target){if(horseInView(called)){callHorse(called.data.id);return;}sfx('whistle');tell('You whistle for '+called.data.name+'.',2);callHorse(called.data.id);whistleBtn?.classList.remove('is-pulse');void whistleBtn?.offsetWidth;whistleBtn?.classList.add('is-pulse');return;}
     // Tack comes first (Otis's counter in the barn's tack room), then taming.
     {const msg=rideBlockMsg(target);if(msg){tell(msg,7);return;}}
-    ride=startRide(target.data);sfx('saddle');sfx('nicker',{delay:.6,rate:voiceRate(target.data.size)});mounted=target;called=target;target.arriving=null;horseFade(target,1);/* v150: mounting mid fade-in left the horse see-through */position.x=target.root.position.x;position.z=target.root.position.z;target.anchor.add(avatar.root);avatar.root.position.set(0,-.70,0);avatar.root.rotation.set(0,0,0);target.name.visible=false;avatar.root.visible=false;target.tack.rider.visible=true;target.area=area;jump=0;jumpVelocity=0;{const got=(stamps[target.data.id]||[]).length;tell(area!=='outdoor'?'You & '+target.data.name+'. Ride out through the big barn doors!':got<5?'You & '+target.data.name+'. Find the golden meadow rings! ('+got+' of 5)':'You & '+target.data.name+'. Happy riding!',5);};if(!target.loaner)saddleHintStart();updateHUD();view.focus({preventScroll:true});}
+    ride=startRide(target.data);sfx('saddle');sfx('nicker',{delay:.6,rate:voiceRate(target.data.size)});mounted=target;called=target;target.arriving=null;horseFade(target,1);/* v150: mounting mid fade-in left the horse see-through */position.x=target.root.position.x;position.z=target.root.position.z;target.anchor.add(avatar.root);avatar.root.position.set(0,-.70,0);avatar.root.rotation.set(0,0,0);target.name.visible=false;avatar.root.visible=false;target.tack.rider.visible=true;target.area=area;jump=0;jumpVelocity=0;coast=null;if(touchy&&!localStorage.getItem('trottville-dtap')){try{localStorage.setItem('trottville-dtap','1');}catch{}setTimeout(()=>tell('Tip: double-tap to jump!',6),5200);}{const got=(stamps[target.data.id]||[]).length;tell(area!=='outdoor'?'You & '+target.data.name+'. Ride out through the big barn doors!':got<5?'You & '+target.data.name+'. Find the golden meadow rings! ('+got+' of 5)':'You & '+target.data.name+'. Happy riding!',5);};if(!target.loaner)updateHUD();view.focus({preventScroll:true});}
   function doJump(){if(chair)return;if(jump<=.001){if(mounted&&!mounted.loaner)window.TrottStats?.add('jumps',1);sfx('whoosh',{vol:mounted?1:.6});/* v162: at the show ring and training lane, speed and the Jumping stat set the spring (training.mjs) */jumpVelocity=mounted?(inJumpZone()?TR.jumpPower(groundV,jumpingOf(mounted.data)):5.7):4.4;lastTakeoff={speed:groundV};mounted?.model.jump();tell(mounted?called.data.name+' takes a little leap!':'A little hop!',1.4);}}
   function on(target,event,fn,options){target.addEventListener(event,fn,options);listeners.push(()=>target.removeEventListener(event,fn,options));}
   on($('#world-mount'),'click',()=>mount());
@@ -1417,30 +1510,41 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     on($(toggle),'click',()=>{const open=$(panel).hidden;closeCompactPanels();cancelWalk();$(panel).hidden=!open;$(toggle).setAttribute('aria-expanded',String(open));});
   }
   host.querySelectorAll('[data-close-world-panel]').forEach(button=>on(button,'click',()=>{closeCompactPanels();view.focus({preventScroll:true});}));
-  on($('#world-walk-stop'),'click',()=>{cancelWalk();tell('Stopped. Tap another spot whenever you’re ready.',2);});
+  on($('#world-walk-stop'),'click',()=>{if(trail&&!walkGoal){clearTrail();tell('Trail cleared. Open the map to pick another.',2);return;}cancelWalk();tell('Stopped. Tap another spot whenever you’re ready.',2);});
   on(window,'keydown',event=>{if(event.key==='Escape')closeCompactPanels();});
   const cameraPointers=new Map();let pinchDistance=0,pinchMid=null;
   // Press-and-drag thumbstick (touch/pen): appears where you pressed; drag further to go faster. Mouse drag still looks around.
   const stickEl=document.createElement('div');stickEl.className='world-stick';stickEl.hidden=true;stickEl.innerHTML='<i></i>';host.append(stickEl);
-  function endStick(){stick=null;stickEl.hidden=true;}
+  // v170 (double-tap jump): lifting the thumb while riding keeps the run going for a moment (coast), so you can
+  // double-tap anywhere to jump and press again to carry on, without losing speed. Mounted only; Jump button stays.
+  function endStick(keep=false){if(keep&&mounted&&stick&&Math.hypot(stick.dx,stick.dy)>14)coast={dx:stick.dx,dy:stick.dy,until:performance.now()+COAST_MS};else if(!keep)coast=null;stick=null;stickEl.hidden=true;}
+
   function clearInput(){keys.clear();cameraPointers.clear();pinchDistance=0;endStick();cancelWalk();}
   on(window,'keydown',event=>{if(event.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;const key=event.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','shift','e','f'].includes(key)){if((key===' '||key==='e')&&event.target.closest?.('button,a'))return;event.preventDefault();keys.add(key);if(!event.repeat){if(key==='e')mount();if(key==='f')interact();if(key===' ')doJump();if(!adventureUI?.dialog.open){if(key==='arrowleft')yaw+=.1;if(key==='arrowright')yaw-=.1;if(key==='arrowup')pitch=Math.max(.08,pitch-.07);if(key==='arrowdown')pitch=Math.min(.8,pitch+.07);if(['w','a','s','d'].includes(key)){cancelWalk();closeCompactPanels();}}}}});
   on(window,'keyup',e=>keys.delete(e.key.toLowerCase()));on(window,'blur',clearInput);on(document,'visibilitychange',clearInput);
   on(renderer.domElement,'pointerdown',event=>{
     if(event.button!==0)return;event.preventDefault();view.focus({preventScroll:true});
-    cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,dragged:false,suppressed:false,touch:event.pointerType!=='mouse'});renderer.domElement.setPointerCapture(event.pointerId);
+    cameraPointers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,dragged:false,suppressed:false,touch:event.pointerType!=='mouse',t:performance.now()});renderer.domElement.setPointerCapture(event.pointerId);
+    // Second quick tap while riding = Jump, at once on touch-down; keep that finger down and drag to ride on.
+    if(mounted&&cameraPointers.size===1&&lastTap&&performance.now()-lastTap.t<TAP_GAP&&Math.hypot(event.clientX-lastTap.x,event.clientY-lastTap.y)<90){clearTimeout(tapWalkT);lastTap=null;cameraPointers.get(event.pointerId).jumped=true;if(coast)coast.until=performance.now()+COAST_MS;doJump();}
     if(cameraPointers.size>1){endStick();for(const p of cameraPointers.values())p.suppressed=true;const [a,b]=[...cameraPointers.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);pinchMid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
   });
   on(renderer.domElement,'pointermove',event=>{
     const previous=cameraPointers.get(event.pointerId);if(!previous)return;const dx=event.clientX-previous.x,dy=event.clientY-previous.y;
-    previous.x=event.clientX;previous.y=event.clientY;if(Math.hypot(previous.x-previous.startX,previous.y-previous.startY)>7)previous.dragged=true;
+    previous.x=event.clientX;previous.y=event.clientY;if(Math.hypot(previous.x-previous.startX,previous.y-previous.startY)>(previous.touch?14:7))previous.dragged=true;/* v177: real fingers roll a few px on a tap */
     if(cameraPointers.size>=2){const [a,b]=[...cameraPointers.values()],gap=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance>0&&gap>0)cameraDistance=Math.min(20,Math.max(5,cameraDistance*pinchDistance/gap));pinchDistance=gap;
       const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(pinchMid){yaw-=(mid.x-pinchMid.x)*.006;pitch=Math.min(.8,Math.max(.08,pitch+(mid.y-pinchMid.y)*.004));}pinchMid=mid;}
     else if(previous.dragged&&previous.touch&&!previous.suppressed){if(!stick){cancelWalk();closeCompactPanels();stickEl.style.left=previous.startX+'px';stickEl.style.top=previous.startY+'px';stickEl.hidden=false;}
       stick={id:event.pointerId,dx:previous.x-previous.startX,dy:previous.y-previous.startY};const len=Math.hypot(stick.dx,stick.dy),k=Math.min(1,60/Math.max(1,len));stickEl.firstChild.style.transform=`translate(${stick.dx*k}px,${stick.dy*k}px)`;}
     else if(previous.dragged&&!previous.touch){yaw-=dx*.006;pitch=Math.min(.8,Math.max(.08,pitch+dy*.004));}
   });
-  const releaseCamera=event=>{const p=cameraPointers.get(event.pointerId);cameraPointers.delete(event.pointerId);pinchDistance=0;pinchMid=null;if(stick?.id===event.pointerId)endStick();if(event.type==='pointerup'&&p&&!p.dragged&&!p.suppressed&&Math.hypot(event.clientX-p.startX,event.clientY-p.startY)<=7)requestWalk(event.clientX,event.clientY);};
+  const releaseCamera=event=>{const p=cameraPointers.get(event.pointerId);cameraPointers.delete(event.pointerId);pinchDistance=0;pinchMid=null;if(stick?.id===event.pointerId)endStick(event.type==='pointerup');
+    if(event.type==='pointerup'&&p&&!p.dragged&&!p.suppressed&&!p.jumped&&Math.hypot(event.clientX-p.startX,event.clientY-p.startY)<=(p.touch?14:7)){
+      if(!mounted){requestWalk(event.clientX,event.clientY);return;}
+      // Riding: a tap might be the first half of a double-tap. While coasting it only counts toward a jump;
+      // standing still it still walks / taps the rider or head, just a beat later (if no second tap comes).
+      if(performance.now()-p.t<260){lastTap={t:performance.now(),x:event.clientX,y:event.clientY};if(coast)coast.until=performance.now()+COAST_MS;}
+      {const x=event.clientX,y=event.clientY,things=coasting();clearTimeout(tapWalkT);tapWalkT=setTimeout(()=>{if(!lastTap||performance.now()-lastTap.t>=TAP_GAP-20)requestWalk(x,y,{things});},TAP_GAP);}}};/* v177: a coasting single tap still hits things, it just doesn't ride to the ground spot */
   on(renderer.domElement,'pointerup',releaseCamera);on(renderer.domElement,'pointercancel',releaseCamera);on(renderer.domElement,'lostpointercapture',releaseCamera);
   on(renderer.domElement,'wheel',event=>{event.preventDefault();cameraDistance=Math.min(20,Math.max(5,cameraDistance+event.deltaY*.012));},{passive:false});
   on(renderer.domElement,'contextmenu',event=>event.preventDefault());
@@ -1466,14 +1570,23 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   globalThis.__trottDevFog=(kind,prev)=>{const before={fog:adventure.fog,regions:[...adventure.regions]};
     if(kind==='restore'&&prev){adventure.fog=prev.fog;adventure.regions=[...prev.regions];}
     else if(kind==='reveal'){const b=fogBits('');b.fill(255);adventure.fog=fogString(b);adventure.regions=REGIONS.map(r=>r.id);}
-    else if(kind==='reset'){const b=fogBits('');fogMark(b,position.x,position.z);adventure.fog=fogString(b);adventure.regions=[...new Set(['c',regionAt(position.x,position.z).id])];try{localStorage.setItem('horselandia-map-fog-shown',adventure.fog);}catch{}}
-    fogB=null;fogSrc=null;fogDirty=false;saveAdventure();if(worldMap?.isOpen){worldMap.close();worldMap.open();}return before;};
+    else if(kind==='reset'){const b=fogBits('');fogMarkR(b,position.x,position.z,FOG_R);adventure.fog=fogString(b);adventure.regions=[...new Set(['c',regionAt(position.x,position.z).id])];try{localStorage.setItem('horselandia-map-fog-shown',adventure.fog);}catch{}}
+    fogB=null;fogSrc=null;fogDirty=false;fogLast=null;saveAdventure();if(worldMap?.isOpen){worldMap.close();worldMap.open();}return before;};
+  // v164: map progress after each fog save. The Cartographer badge (ranch BADGE_DEFS 'carto': 30 / 60 / 100 %) reads
+  // stat mapPct; each region pays a prize the first time it is 10 / 25 / 50 % uncovered (MAP_PRIZES).
+  function mapProgress(){if(!fogB)return;const st=fogStats(fogB);
+    try{const pct=Math.floor(st.have*100/Math.max(1,st.total)),had=RanchUI.stats().mapPct||0;if(pct>had)RanchUI.addStat('mapPct',pct-had);}catch{}
+    adventure.mapPrize=adventure.mapPrize||{};let paid=false;
+    for(const r of REGIONS){const v=st.regions[r.id];if(!v)continue;const tier=MAP_PRIZES.filter(([p])=>v.pct>=p).length,was=adventure.mapPrize[r.id]||0;if(tier<=was)continue;
+      for(let t=was;t<tier;t++){const [p,c]=MAP_PRIZES[t];queueCoins({from:`${r.name} ${p}% mapped`,coins:c,lines:[`${r.name} ${p}% mapped · ${c} 🪙`]});tell(`🗺️ ${r.name} is ${p}% mapped! ${c} 🪙 to collect`,5);}
+      adventure.mapPrize[r.id]=tier;paid=true;}
+    if(paid){sfx('chime',{vol:.8});saveAdventure();}}
   function saveAdventure(){try{localStorage.setItem(adventureKey,JSON.stringify(adventure));}catch{tell('Your adventure will last for this visit; device storage is unavailable.');}network?.saveProgress(adventure);}
   function moveTo(x,z){cancelWalk();upY=null;upClimb=null;position.x=x;position.z=z;jump=0;jumpVelocity=0;const actor=mounted?mounted.root:avatar.root;actor.position.set(x,groundY(x,z),z);cameraTarget.set(x,groundY(x,z)+(mounted?3.1:1.45),z);network?.teleported();}
-  function setArea(next){cancelWalk();upY=null;upClimb=null;if(next!=='barn'&&caring)leaveCare();if(next!=='outdoor'&&loaner)endLoan(true);if(next!==area){companions.forEach((h,i)=>{if(next==='barn'){h.outdoorPose={x:h.root.position.x,y:h.root.position.y,z:h.root.position.z,yaw:h.root.rotation.y};h.area='barn';if(h!==mounted)standHome(h,i);}else{h.area='outdoor';if(h!==mounted&&h.outdoorPose){const p=h.outdoorPose;h.root.position.set(p.x,p.y,p.z);h.root.rotation.y=p.yaw;}}});}if(next==='barn')expansion.door.shut();area=next;outdoors.visible=area==='outdoor';expansion.interior.visible=area==='barn';if(mounted)mounted.area=area;scene.background.set(area==='barn'?'#e8d9bc':'#c8e6e5');scene.fog.color.copy(scene.background);host.dataset.area=area;climb=null;localRace=null;}
+  function setArea(next){cancelWalk();upY=null;upClimb=null;if(next!=='barn'&&caring)leaveCare();if(next!=='outdoor'&&loaner)endLoan(true);if(next!==area){companions.forEach((h,i)=>{if(next==='barn'){h.outdoorPose={x:h.root.position.x,y:h.root.position.y,z:h.root.position.z,yaw:h.root.rotation.y};if(h._retired&&h!==mounted)return;h.area='barn';if(h!==mounted)standHome(h,i);}else{h.area='outdoor';if(h!==mounted&&h.outdoorPose){const p=h.outdoorPose;h.root.position.set(p.x,p.y,p.z);h.root.rotation.y=p.yaw;}}});}if(next==='barn')expansion.door.shut();area=next;outdoors.visible=area==='outdoor';expansion.interior.visible=area==='barn';if(mounted)mounted.area=area;scene.background.set(area==='barn'?'#e8d9bc':'#c8e6e5');scene.fog.color.copy(scene.background);host.dataset.area=area;climb=null;localRace=null;}
   // The world opens inside the barn, standing in your horse's stall beside them (like the home page), not out in the yard.
   function startInStall(){setArea('barn');const h=companions[myIndex];yaw=-1.2;pitch=.4;moveTo(-8.4,-8.6);
-    startNote=h?(rideBlockMsg(h)?`You’re in ${h.data.name}’s stall. ${rideBlockMsg(h)}`:`You’re in ${h.data.name}’s stall. Tap ${h.data.name} to ride, then tap the big doors at the end of the hall.`):'';}
+    startNote=tourOn()?'':h?(rideBlockMsg(h)?`You’re in ${h.data.name}’s stall. ${rideBlockMsg(h)}`:`You’re in ${h.data.name}’s stall. Tap ${h.data.name} to ride, then tap the big doors at the end of the hall.`):'';}
   let startNote='';
   // ---------- v159: up high (world-heights.mjs) ----------
   // A ladder climb: you ride up (or down) it in ~3 s, facing the trunk, then step off. While climbing you can't steer.
@@ -1517,7 +1630,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   function iris(fn,kind='circle'){if(reducedMotion||!view.clientWidth){fn();return;}if(irisBusy){irisNext=[fn,kind];return;}/* a tap mid-wipe waits its turn */irisBusy=true;irisKind=kind;cancelWalk();keys.clear();const R=Math.hypot(view.clientWidth,view.clientHeight);irisEl.hidden=false;
     irisRun(R,0,kind==='fade'?380:520,()=>{irisEl.style.background=kind==='fade'?'rgb(250,238,212)':'#000';/* v96: an error inside fn must never leave the screen black and every door dead */let ret;try{ret=fn();}catch(err){console.error('iris step',err);}
       Promise.resolve(ret).catch(()=>{}).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>irisRun(0,R,kind==='fade'?480:700,()=>{irisEl.hidden=true;irisBusy=false;if(irisNext){const [f,k]=irisNext;irisNext=null;iris(f,k);}}))));});}
-  function leaveBarn(){iris(()=>{setArea('outdoor');yaw=.6;pitch=.3;moveTo(-12,4.5);tell('Out into the valley. The barn is right behind you.',4);});}
+  function leaveBarn(){beenOut();iris(()=>{setArea('outdoor');yaw=.6;pitch=.3;moveTo(-12,4.5);tell('Out into the valley. The barn is right behind you.',4);});}
   function enterBarn(){sfx('doorOpen',{vol:.8});iris(()=>{markVisit(LOCATIONS[0]);setArea('barn');sfx('doorClose',{delay:.15});yaw=0;pitch=.28;moveTo(0,12.4);tell('Welcome inside. Stalls on the left, the tack room and Hazel’s shop on the right.',5);});}
   // v95 Hoofhaven Horse Market: walk in through the doors (iris) to one huge room of 20 stalls. Each horse stands
   // with its head over its half door; walk up and press F for its card (free test ride for anyone, keep it when signed
@@ -1528,7 +1641,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   const nearMarketDoor=()=>inMarket()&&position.z>MARKET.z+MARKET.door.z-MARKET.door.reach&&Math.abs(position.x-MARKET.x)<4.5;
   const nearMarketBook=()=>inMarket()&&Math.hypot(position.x-MARKET.x-MARKET.book.x,position.z-MARKET.z-MARKET.book.z)<2.4;
   function nearStallHorse(){if(!inMarket())return null;let best=null,bd=2.6;for(const m of marketHorses){const d=Math.hypot(position.x-(MARKET.x+m.side*(MARKET.front-.6)),position.z-(MARKET.z+MARKET.stallZ(m.row)));if(d<bd){bd=d;best=m;}}return best;}
-  function fillMarket(){return import('./ranch-ui.js?v=162').then(m=>{if(disposed)return;const r=m.get(),{shelf}=marketStock(dayNumber(),r?.bought||[]),key=dayNumber()+':'+shelf.map(l=>l.id).join(',');if(key===marketKey)return;marketKey=key;
+  function fillMarket(){return import('./ranch-ui.js?v=181').then(m=>{if(disposed)return;const r=m.get(),{shelf}=marketStock(dayNumber(),r?.bought||[]),key=dayNumber()+':'+shelf.map(l=>l.id).join(',');if(key===marketKey)return;marketKey=key;
       for(const h of marketHorses){h.model.root.parent?.remove(h.model.root);h.model.dispose?.();}marketHorses=[];
       for(let i=0;i<20;i++){const l=shelf[i],side=i<10?-1:1,row=i%10;expansion.setPlate(i,l?l.name:'');if(!l)continue;
         const model=makeSculptedHorse(T,{id:l.id,name:l.name,breedId:l.breedId,coat:l.coat,size:l.size},{geometry:geo});model.setGait?.('stand');
@@ -1540,7 +1653,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     let waits='';if(mounted){const name=mounted.data.name;if(dismount()===false)return;waits=' '+name+' waits outside.';}
     iris(()=>{setArea('barn');yaw=0;pitch=.22;moveTo(MARKET.x,MARKET.z+18);tell('Welcome to Hoofhaven!'+waits+' Walk up to any horse: test rides are free.',6);return fillMarket();},'fade');}
   function leaveMarket(){iris(()=>{setArea('outdoor');yaw=0;pitch=.3;const o=hoofOut();moveTo(o.x,o.z);tell('Back in the valley, outside Hoofhaven.',3);},'fade');}
-  function openStall(st){if(st.listing.id===keepOffer)keepOffer=null;import('./ranch-ui.js?v=162').then(m=>{clearInput();m.openListing(st.listing.id);}).catch(()=>tell('The market is closed right now. Try again in a moment.'));}
+  function openStall(st){if(st.listing.id===keepOffer)keepOffer=null;import('./ranch-ui.js?v=181').then(m=>{clearInput();m.openListing(st.listing.id);}).catch(()=>tell('The market is closed right now. Try again in a moment.'));}
   function startTestRide(id){const st=marketHorses.find(m=>m.listing.id===id);if(!st||loaner)return;const l=st.listing;
     iris(()=>{setArea('outdoor');const o={x:hoofOut().x,z:hoofOut().z-9};yaw=0;pitch=.3;moveTo(o.x,o.z);/* v102: the doors face the path (-z) now. v161: start 9 m down the path, so the camera behind the horse is clear of the market (it sat inside the wall: "still in the store") */
       const h=makeHorse({id:'loan-'+l.id,name:l.name,breedId:l.breedId,coat:l.coat,months:l.months,size:l.size},companions.length);h.loaner=true;h.tack.saddleGroup.visible=true;
@@ -1617,32 +1730,78 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   function addTrust(id,n,source=null){return G.addTrustAt(trustKey,id,n,{cap:G.trustCap(trustHorse(id)),source});}
   function bestTrust(){const herd=RanchUI.get()?.herd||companions.map(c=>c.data);let best=null;for(const h of herd){if(h.loaner)continue;const t=trustOf(h.id);if(!best||t>best.t)best={t,name:h.name,free:!!h.free};}return best;}
   // Every 60 m ridden together: +1 trust.
-  function rodeFor(distance){if(mounted?.loaner)return;rideMeters+=distance;if(rideMeters<60)return;rideMeters-=60;window.TrottStats?.add('rideMeters',60);if(skyNight>.6)window.TrottStats?.add('nightMeters',60);const h=mounted.data,was=trustOf(h.id),v=addTrust(h.id,G.TRUST_GAINS.ride);if(!walkGoal&&v>was)tell(h.name+' trusts you a little more · Trust '+v,2.5);}
+  function rodeFor(distance){if(mounted?.loaner||autoRide)return;rideMeters+=distance;if(rideMeters<60)return;rideMeters-=60;window.TrottStats?.add('rideMeters',60);if(skyNight>.6)window.TrottStats?.add('nightMeters',60);const h=mounted.data,was=trustOf(h.id),v=addTrust(h.id,G.TRUST_GAINS.ride);if(!walkGoal&&v>was)tell(h.name+' trusts you a little more · Trust '+v,2.5);}
   function mapSpot(place){const wanted=place.id==='stable'?{x:0,z:9.7}:place,offsets=[...(place.kind==='skygate'?[[0,4],[3,3],[-3,3]]:[]),[0,7],[7,0],[-7,0],[0,-7],[6,6],[-6,6],[0,4],[0,0]];return offsets.map(([dx,dz])=>({x:wanted.x+dx,z:wanted.z+dz})).find(p=>!isBlocked(p.x,p.z,mounted?.8:.4))||null;}
-  function mapInfo(place){const h=(mounted||called).data,summit=place.id==='summit';
-    // v134 (Yoshi 2026-11-15): no trust loss, just waits. 5 jumps a day, then one jump every 20 minutes.
-    const p=loadPasses(),left=G.passesLeft(p),wait=G.jumpWait(p),mins=Math.max(1,Math.ceil(wait/60000));
-    return {ride:mounted?(summit?'Ride to the trailhead':'Ride there'):(summit?'Walk to the trailhead':'Walk there'),jump:wait?null:(summit?'Jump to trailhead':'Jump there')+(left?` · ${left} left today`:' · then wait 20 min'),
-      trust:(mounted?`Riding there together earns trust with ${h.name} (now ${trustOf(h.id)}).`:`Ride a horse there to earn trust.`)+(left?` You have ${left} free ${left===1?'jump':'jumps'} left today. After that, one jump every 20 minutes.`:wait?` Next jump in ${mins} min. Riding there is always free.`:` Free jumps are used up today: you can jump now, then wait 20 minutes for the next.`)};}
-  function rideTo(id){let place=LOCATIONS.find(l=>l.id===id);if(place.id==='summit')place=LOCATIONS.find(l=>l.id==='mountain');
-    if(area==='barn'){setArea('outdoor');moveTo(-13,3);}
-    const spot=mapSpot(place);tracked=place.id;
-    if(!spot||!walkTo(spot,true)){tell('No way through from here. Try another spot, or jump there.',4);return;}
-    mapTrip={place,horse:mounted?.data.id||null};
-    tell(mounted?'Riding to '+place.name+' with '+mounted.data.name+'. Trust grows on the way.':'Walking to '+place.name+'. Ride a horse to earn trust on the way.',4);}
+  // v164 (note #51): a place's map card. Riding yourself along the gold trail clears clouds; auto-ride (only to places
+  // already uncovered) clears nothing and earns nothing. No more map jumps.
+  function uncoveredAt(x,z){if(!fogB||fogSrc!==adventure.fog){fogB=fogBits(adventure.fog);fogSrc=adventure.fog;}const c=FOG_CELL,i0=Math.floor((x+300)/c),j0=Math.floor((z+300)/c);
+    for(let j=j0-2;j<=j0+2;j++)for(let i=i0-2;i<=i0+2;i++){if(i<0||j<0||i>=FOG_N||j>=FOG_N)continue;const k=j*FOG_N+i;if(fogHas(fogB,k)){const ce=fogCentre(k);if(Math.hypot(ce.x-x,ce.z-z)<=12)return true;}}return false;}
+  function mapInfo(place){const on=!!mounted,clear=uncoveredAt(place.x,place.z);
+    return {trail:on?'Ride myself · show the trail':'Walk · show the trail',auto:clear?(on?'Auto-ride there':'Auto-walk there'):null,autoWord:on?'Auto-ride':'Auto-walk',
+      trust:clear?`Ride the trail yourself and the clouds on the way clear. ${on?'Auto-ride':'Auto-walk'} gets you there, but clears no clouds and earns nothing.`:`Clouds still hide the way. Follow the gold trail yourself to uncover it. After that you can auto-ride there.`};}
+  const canAuto=(x,z)=>uncoveredAt(x,z);
+  // The auto-ride card (in-app, never a native dialog): first time, and every time until "Don't remind me".
+  const AUTO_OK='trottville-autoride-ok';
+  function confirmAuto(go,trailInstead){let skip=false;try{skip=localStorage.getItem(AUTO_OK)==='1';}catch{}if(skip){go();return;}
+    const stage=$('#world-stage')||host,old=stage.querySelector('.ar-card');if(old)old.remove();
+    if(!document.getElementById('ar-card-css')){const st=document.createElement('style');st.id='ar-card-css';st.textContent=`.ar-card{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#0006;padding:16px}.ar-card>div{background:#fffaf0;color:#3b2f1e;border-radius:22px;padding:18px;max-width:360px;display:grid;gap:12px;box-shadow:0 12px 40px #0006;font:16px/1.4 system-ui,sans-serif}.ar-card h3{margin:0;font-size:20px}.ar-card p{margin:0}.ar-card button{font:700 16px system-ui,sans-serif;min-height:48px;border-radius:14px;border:0;cursor:pointer;padding:8px 14px}.ar-card .ar-mine{background:#d8a523;color:#3a2414}.ar-card .ar-auto{background:#efe2c4;color:#3b2f1e}.ar-card label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ar-card input{width:22px;height:22px}`;document.head.append(st);}
+    const name=mounted?escapeHTML(mounted.data.name):'';
+    const card=document.createElement('div');card.className='ar-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',mounted?'Auto-ride':'Auto-walk');
+    card.innerHTML=`<div><h3>${mounted?'🐴 Your horse knows the way!':'🚶 Off you go!'}</h3><p>${mounted?`${name} will take you there,`:'You’ll walk there by yourself,'} but the clouds along the way stay put. To work towards the 🗺️ Cartographer badge, ${mounted?'ride':'go'} there yourself.</p>
+      <button type="button" class="ar-mine">${mounted?'Ride myself, show me the trail':'Walk myself, show me the trail'}</button><button type="button" class="ar-auto">${mounted?'Auto-ride anyway':'Auto-walk anyway'}</button>
+      <label><input type="checkbox"> Don’t remind me</label></div>`;
+    stage.append(card);const done=f=>{if(card.querySelector('input').checked){try{localStorage.setItem(AUTO_OK,'1');}catch{}}card.remove();f();};
+    card.querySelector('.ar-mine').onclick=()=>done(trailInstead);card.querySelector('.ar-auto').onclick=()=>done(go);
+    card.onclick=e=>{if(e.target===card)card.remove();};card.querySelector('.ar-mine').focus();}
+  function rideTo(id){if(id&&typeof id==='object'){trailQuest(id);return;}let place=LOCATIONS.find(l=>l.id===id);if(place.id==='summit')place=LOCATIONS.find(l=>l.id==='mountain');
+    if(!uncoveredAt(place.x,place.z)){trailTo(id);return;}
+    confirmAuto(()=>{clearTrail();if(area==='barn'){setArea('outdoor');moveTo(-13,3);}
+      const spot=mapSpot(place);tracked=place.id;
+      if(!spot||!walkTo(spot,true)){tell('No way through from here. Try the gold trail instead.',4);return;}
+      autoRide=true;mapTrip={place,horse:mounted?.data.id||null};
+      tell((mounted?'Auto-riding':'Auto-walking')+' to '+place.name+'. The clouds stay put on the way.',4);},()=>trailTo(id));}
+  // The gold trail: a route of glowing dots from you to the place. You steer; it never moves you. Riding it clears clouds.
+  function trailTo(id){let place=LOCATIONS.find(l=>l.id===id);if(!place)return;if(place.id==='summit')place=LOCATIONS.find(l=>l.id==='mountain');
+    tracked=place.id;startTrail(place,place.name,()=>arriveAt(place,'Welcome to '+place.name+'.'),()=>mapSpot(place));}
+  // startTrail(goal, name, onArrive, spotFn): spotFn picks a free stand spot (planned once you're outdoors). Indoors, the
+  // trail waits until you step outside. Dots behind you fade out; stray more than 25 m and it re-plans.
+  let trail=null,trailMesh=null,trailWait=null;const TRAIL_STEP=2.4,TRAIL_MAX=420,_tm=new T.Matrix4(),_tq=new T.Quaternion(),_ts=new T.Vector3(),_tp=new T.Vector3();
+  function clearTrail(){const had=!!trail;trail=null;trailWait=null;if(trailMesh)trailMesh.visible=false;if(had&&!walkGoal)$('#world-walk-stop').hidden=true;}
+  function startTrail(goal,name,onArrive,spotFn,quiet=false){if(!quiet)cancelWalk();clearTrail();
+    if(skyRide||chair){tell(skyRide?'Tap “Fly home” first.':'Stay on the chair until the station.',3);return false;}
+    if(area!=='outdoor'){trailWait={goal,name,onArrive,spotFn};tell(`Head outside and the gold trail to ${name} will be waiting.`,5);return true;}
+    if(upY!=null){tell('Climb back down first, then follow the gold trail.',4);trailWait={goal,name,onArrive,spotFn};return true;}
+    const spot=spotFn?.()||goal,route=planRoute(spot);
+    if(!route){tell(`No way through to ${name} from here. Try riding a little closer first.`,4);return false;}
+    const pts=[];let px=position.x,pz=position.z,carry=0;for(const q of [...route,{x:spot.x,z:spot.z}]){let dx=q.x-px,dz=q.z-pz,d=Math.hypot(dx,dz),t=TRAIL_STEP-carry;while(t<=d){pts.push({x:px+dx*t/d,z:pz+dz*t/d});t+=TRAIL_STEP;}carry=d-(t-TRAIL_STEP);px=q.x;pz=q.z;}
+    if(pts.length>TRAIL_MAX){const k=pts.length/TRAIL_MAX;const out=[];for(let i=0;i<TRAIL_MAX;i++)out.push(pts[Math.floor(i*k)]);pts.length=0;pts.push(...out);}
+    if(!trailMesh){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d');x.fillStyle='#3a2414';x.beginPath();x.arc(32,32,31,0,7);x.fill();x.fillStyle='#ffc21a';x.beginPath();x.arc(32,32,24,0,7);x.fill();x.fillStyle='#fff3b0';x.beginPath();x.arc(26,26,8,0,7);x.fill();
+      const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const g=new T.PlaneGeometry(1.1,1.1);g.rotateX(-Math.PI/2);trailMesh=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.05,opacity:.95,depthWrite:false,toneMapped:false}),TRAIL_MAX);trailMesh.frustumCulled=false;trailMesh.renderOrder=2;outdoors.add(trailMesh);}
+    for(let i=0;i<pts.length;i++){const p=pts[i];_tp.set(p.x,groundY(p.x,p.z)+.07,p.z);_ts.setScalar(1);_tm.compose(_tp,_tq,_ts);trailMesh.setMatrixAt(i,_tm);}
+    trailMesh.count=pts.length;trailMesh.instanceMatrix.needsUpdate=true;trailMesh.visible=true;
+    trail={goal:spot,name,onArrive,spotFn,pts,i:0,stray:0,replanAt:0};
+    if(!quiet)tell(`Follow the gold trail to ${name}. ${mounted?'Ride':'Walk'} it yourself and the clouds clear as you go.`,5);return true;}
+  function trailTick(dt,now){if(trailWait&&area==='outdoor'&&upY==null&&!skyRide&&!chair){const w=trailWait;trailWait=null;startTrail(w.goal,w.name,w.onArrive,w.spotFn);}
+    if(!trail)return;if(area!=='outdoor'){if(trailMesh)trailMesh.visible=false;return;}trailMesh.visible=true;
+    trailMesh.material.opacity=reducedMotion?.85:.7+.25*Math.sin(now/260);
+    const g=trail.goal;if(Math.hypot(g.x-position.x,g.z-position.z)<5){const f=trail.onArrive;clearTrail();sfx('chime',{vol:.6});f?.();return;}
+    let best=-1,bd=1e9;for(let i=trail.i;i<Math.min(trail.pts.length,trail.i+40);i++){const p=trail.pts[i],d=Math.hypot(p.x-position.x,p.z-position.z);if(d<bd){bd=d;best=i;}}
+    if(best>trail.i&&bd<6){for(let i=trail.i;i<best;i++){_ts.setScalar(0);_tm.compose(_tp.set(0,-50,0),_tq,_ts);trailMesh.setMatrixAt(i,_tm);}trail.i=best;trailMesh.instanceMatrix.needsUpdate=true;}
+    trail.stray=bd>25?trail.stray+dt:0;if(trail.stray>2&&now>trail.replanAt){trail.replanAt=now+4000;const t=trail;startTrail(t.goal,t.name,t.onArrive,null,true);if(trail)trail.replanAt=now+4000;}
+    const sb=$('#world-walk-stop');if(trail&&!walkGoal&&sb.hidden){sb.hidden=false;setButtonLabel('#world-walk-stop','Clear the gold trail');}}
+  // v107 / v164: the quest card. "Show the trail" draws the gold trail to the person; auto-ride (uncovered only) walks you
+  // right up to them and talks on arrival.
+  function trailQuest(t){startTrail({x:t.x,z:t.z},t.label||'the spot',()=>{const g=quests?.near(position.x,position.z);if(g)quests.talk(g.id,{x:position.x,z:position.z,mounted:!!mounted});},()=>[[0,2],[2,0],[-2,0],[0,-2],[1.6,1.6],[-1.6,1.6],[1.6,-1.6],[-1.6,-1.6],[0,4],[4,0],[-4,0]].map(([dx,dz])=>({x:t.x+dx,z:t.z+dz})).find(p=>!isBlocked(p.x,p.z,mounted?.8:.4)));}
   // v107: the quest card's “Ride to Tilly”: go right up to the person (or spot), then talk to them when you get there.
-  function goToQuest(t){if(area!=='outdoor'){if(area==='barn'){setArea('outdoor');moveTo(-13,3);}else return;}
+  function goToQuest(t){if(!uncoveredAt(t.x,t.z)){trailQuest(t);return;}confirmAuto(()=>{clearTrail();goToQuestNow(t);},()=>trailQuest(t));}
+  function goToQuestNow(t){if(area!=='outdoor'){if(area==='barn'){setArea('outdoor');moveTo(-13,3);}else return;}
     const spot=[[0,2],[2,0],[-2,0],[0,-2],[1.6,1.6],[-1.6,1.6],[1.6,-1.6],[-1.6,-1.6],[0,4],[4,0],[-4,0]].map(([dx,dz])=>({x:t.x+dx,z:t.z+dz})).find(p=>!isBlocked(p.x,p.z,mounted?.8:.4));
-    if(!spot||!walkTo(spot,true)){tell('No way through from here. Open the map to jump or pick another way.',4);return;}
+    if(!spot||!walkTo(spot,true)){tell('No way through from here. Try the gold trail instead.',4);return;}autoRide=true;
     doOnArrival=()=>{const g=quests?.near(position.x,position.z);if(g)quests.talk(g.id,{x:position.x,z:position.z,mounted:!!mounted});};
     tell((mounted?'Riding':'Walking')+' to '+(t.label||'the spot')+'.',3);}
-  function arrived(trip){if(!trip){tell('Here we are. Tap another spot to keep exploring.',2);return;}
-    if(trip.horse&&mounted?.data.id===trip.horse){const v=addTrust(trip.horse,2);queueCoins({from:'Ride to '+trip.place.name,coins:5,lines:['Rode to '+trip.place.name+' · 5 🪙']});arriveAt(trip.place,'You made it to '+trip.place.name+' together! +2 trust with '+mounted.data.name+' · Trust '+v+' · 5 🪙 to collect');}
-    else arriveAt(trip.place,'Welcome to '+trip.place.name+'.');}
-  const loadPasses=()=>{try{return JSON.parse(localStorage.getItem(G.JUMP_KEY));}catch{return null;}};
-  function jumpTo(id){const j=G.useJump(loadPasses());if(!j.ok){tell(`Next jump in ${Math.max(1,Math.ceil(j.wait/60000))} min. Ride there instead, or wait a little.`,4);return;}try{localStorage.setItem(G.JUMP_KEY,JSON.stringify(j.passes));}catch{}
-    const place=LOCATIONS.find(l=>l.id===id);travel(id);const dest=place.id==='summit'?LOCATIONS.find(l=>l.id==='mountain'):place;
-    arriveAt(dest,'You jumped to '+dest.name+(j.free?' · '+j.left+' free '+(j.left===1?'jump':'jumps')+' left today':' · next jump in 20 min'));}
+  // v164 (note #51): auto-ride earns nothing (it used to pay 5 🪙 and +2 trust). Riding yourself still earns ride trust.
+  function arrived(trip){if(!trip){tell('Here we are. Tap another spot to keep exploring.',2);return;}arriveAt(trip.place,'Welcome to '+trip.place.name+'.');}
+  // v164 (note #51): map jumps are gone (riding.mjs keeps useJump for its tests). travel() is only the ⌂ back-to-the-stable rescue.
   function travel(id){playLog('place',{id,how:'jump'});let destination=LOCATIONS.find(l=>l.id===id)||LOCATIONS[0];if(destination.id==='summit')destination=LOCATIONS.find(l=>l.id==='mountain');setArea('outdoor');const wanted=destination.id==='stable'?{x:0,z:9.7}:destination;const offsets=[...(destination.kind==='skygate'?[[0,4],[3,3],[-3,3]]:[]),[0,7],[7,0],[-7,0],[0,-7],[6,6],[-6,6],[0,4],[0,0]],spot=offsets.map(([dx,dz])=>({x:wanted.x+dx,z:wanted.z+dz})).find(p=>!isBlocked(p.x,p.z,mounted?.8:.4))||{x:0,z:16};moveTo(spot.x,spot.z);tracked=destination.id;clearInput();tell('Welcome to '+destination.name+'. '+destination.description,6);}
   function markVisit(location){if(!adventure.visited.includes(location.id)){playLog('place',{id:location.id,first:true});adventure.visited.push(location.id);saveAdventure();queueCoins({from:'Discovered '+location.name,coins:25,lines:['Discovered '+location.name+' · 25 🪙']});tell('Discovered '+location.name+' · 25 🪙 to collect · '+adventure.visited.length+'/'+LOCATIONS.length+' places'+(trustNote?'. '+trustNote:''),trustNote?6:4);trustNote='';}}
   // Arriving by map: discovering the place and the trust change share one message.
@@ -1664,7 +1823,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     adventureUI.dialog.querySelectorAll('[data-board]').forEach(b=>b.onclick=()=>{const g=[...BOARD_GAMES,...VALLEY_GAMES].find(x=>x.id===b.dataset.board);adventureUI.close();openSteeple(g.file+'?in=world',g.name,'Back at the Games Gazebo.');});}
   // Vet, horse market and feed store screens come from ranch-ui.js (the same ones the website uses).
   let nearService=null;
-  function openService(id){import('./ranch-ui.js?v=162').then(m=>{if(!m.get()?.herd.length){tell('Choose your first horse on the home page, then come back.',5);return;}clearInput();({vet:m.openVet,hoofhaven:m.openMarket,store:m.openStore})[id]?.();}).catch(()=>tell('That shop is closed right now. Try again in a moment.'));}
+  function openService(id){import('./ranch-ui.js?v=181').then(m=>{if(!m.get()?.herd.length){tell('Choose your first horse on the home page, then come back.',5);return;}clearInput();({vet:m.openVet,hoofhaven:m.openMarket,store:m.openStore})[id]?.();}).catch(()=>tell('That shop is closed right now. Try again in a moment.'));}
   function raceMenu(){adventureUI.open('A little friendly competition',`<p>Jump farm fences across open countryside, or ride the racecourse checkpoints.</p><button class="primary full" id="steeple-race">Countryside steeplechase</button><button class="secondary full" id="practice-race" style="margin-top:12px">Start practice lap</button><button class="secondary full" id="climb-race" style="margin-top:12px">Race to Cloudstep Summit</button><button class="primary full" id="friends-race" style="margin-top:12px">Race with friends</button>`);const gated=fn=>()=>{adventureUI.close();if(!mounted){tell('Races are on horseback. Ride here on your horse, then come back.',5);sfx('bonk');return;}needGear(()=>raceReady(fn));};adventureUI.dialog.querySelector('#steeple-race').onclick=gated(()=>openSteeple());adventureUI.dialog.querySelector('#practice-race').onclick=gated(startPractice);adventureUI.dialog.querySelector('#climb-race').onclick=gated(raceClimb);adventureUI.dialog.querySelector('#friends-race').onclick=gated(()=>{if(!network.v2){showFriends();return;}openInvite({race:'lap'});});}
   // ---------- Friends races: invites, Join, countdown, results for every race kind (friends.js, docs/friends-races-plan.md) ----------
   const myId=()=>testOn()?TEST_ME:window.MeadowCloud?.user?.id;
@@ -1826,6 +1985,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     if(!mounted&&d(FISHING.x,FISHING.z)<FISHING.reach)return {kind:'fish',label:'Fish off the dock'};
     if(d(ARENA_POST.x,ARENA_POST.z)<4||d(ARENA_STEWARD.x,ARENA_STEWARD.z)<3.6)return {kind:'arena',label:'Show ring entries'};
     if(d(PRACTICE_SIGN.x,PRACTICE_SIGN.z)<4)return {kind:'train',label:'Jump training'};
+    if(d(EV_BOARD.x,EV_BOARD.z)<3.4)return {kind:'events',label:'Shows & events board'};
     const h=HOSTS.find(h=>d(h.x,h.z)<3.4);if(h)return {kind:'host',h,label:h.activity?ACTIVITY_BY_ID[h.activity].name+' with '+h.name:'Talk to '+h.name};
     const a=ACTIVITIES.find(a=>!a.host&&d(a.start.x,a.start.z)<4);if(a)return {kind:'start',a,label:(run?.id===a.id?'Restart ':'')+a.name};
     const p=PUMPKINS.findIndex(p=>d(p.x,p.z)<1.9);if(p>=0)return {kind:'pumpkin',p,label:'Check this pumpkin'};
@@ -1842,7 +2002,7 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
   function openArena(){const d=today(),t=arenaSave.today.day===d?arenaSave.today:{},c=arenaCourse(d,'open'),ros=arenaSave.rosettes;
     const rows=ARENA_CLASSES.map(k=>{const needs=arenaNeeds(k),r=t[k.id],cc=arenaCourse(d,k.id),paid=arenaSave.paid[k.id]===d;
       return `<div class="ar-cls"><b>${k.icon} ${k.name}</b><span>${k.blurb} ${cc.allowed} s allowed. ${k.qualifier?'No prize: this round is for the ticket.':`Prizes ${k.prize.join(' / ')} 🪙${paid?' (today’s prize already won)':''}.`}</span>${r&&!k.qualifier?`<span>Your best today: ${PLACE_NAME[r.place]} · ${r.faults} faults · ${r.time.toFixed(1)} s</span>`:''}${k.qualifier&&(mounted||called)?(TR.qualified(horseRec((mounted||called).data),k.qualifier)?`<span>✓ ${(mounted||called).data.name} is qualified for the ${SHOWS_BY[k.qualifier]}.</span>`:`<span>${(mounted||called).data.name} isn’t qualified yet.</span>`):''}${needs.length?`<span class="ar-lock">🔒 Needs ${needs.map(n=>n.id==='outfit'?'a '+n.text:n.text[0].toLowerCase()+n.text.slice(1)).join(', ')}</span>`:`<button class="primary full" data-cls="${k.id}">${round?.course.cls.id===k.id?'Start again':'Enter the '+k.name}${k.fee?(paid?' · free practice':` · ${k.fee.toLocaleString('en-US')} 🪙`):''}</button>`}</div>`;}).join('');
-    adventureUI.open('Clover Downs Show Ring',`${ARENA_CSS}<p>Marigold, the ring steward: “Today’s course is ${c.plan}. Jump the numbered fences in order. Tap Jump on the gold strip in front of each one: the faster you go, the higher you jump. A red strip means you can’t clear it at that speed. A rail down or a stop costs 4 faults, and each second over the time costs 1 more. Three stops and you’re out!”</p>${rows}<p class="ar-shelf">Rosettes: 🔵 ${ros[0]} · 🔴 ${ros[1]} · ⚪ ${ros[2]} · 🟡 ${ros[3]} · Clear rounds: ${arenaSave.clears}</p>`);
+    adventureUI.open('Clover Downs Show Ring',`${ARENA_CSS}<p>Marigold: “Jump the fences in order. Tap Jump on each gold strip: faster means higher!”</p><details class="ar-more"><summary>More rules</summary><p>Today’s course is ${c.plan}. A red strip means you’re too slow to clear it. A rail down or a stop costs 4 faults, and each second over the time costs 1 more. Three stops and you’re out.</p></details>${rows}<p class="ar-shelf">Rosettes: 🔵 ${ros[0]} · 🔴 ${ros[1]} · ⚪ ${ros[2]} · 🟡 ${ros[3]} · Clear rounds: ${arenaSave.clears}</p>`);
     adventureUI.dialog.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{adventureUI.close();enterClass(b.dataset.cls);});}
   function enterClass(id){if(!mounted){tell('The show ring is ridden. Saddle up and come back to Marigold!',4);sfx('bonk');return;}
     {const k=ARENA_CLASSES.find(x=>x.id===id);if(k?.show&&arenaNeeds(k).length){tell(`Marigold: Not today. Needs ${arenaNeeds(k).map(n=>n.text).join(', ')}.`,5);sfx('bonk');return;}
@@ -1883,18 +2043,21 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     if(arenaSave.today.day!==d)arenaSave.today={day:d};const prev=arenaSave.today[cls.id],beats=(a,b)=>!b||!b.place||a.faults<b.faults||(a.faults===b.faults&&a.time<b.time);
     if(!res.eliminated&&beats(res,prev))arenaSave.today[cls.id]={place:res.place,faults:res.faults,time:res.time};
     const best=arenaSave.best[cls.id],fresh=!res.eliminated&&(!best||res.faults<best.faults||(res.faults===best.faults&&res.time<best.time));if(fresh)arenaSave.best[cls.id]={faults:res.faults,time:res.time,day:d};
+    // Overnight 2026-12-09 (play-test: prizes felt tiny next to shop prices): a one-time +50 for your very first rosette.
+    const firstRos=!!res.place&&!arenaSave.firstRosette&&!arenaSave.rosettes.some(n=>n>0);if(firstRos)arenaSave.firstRosette=d;
     if(res.place)arenaSave.rosettes[res.place-1]++;if(res.clear&&!res.eliminated)arenaSave.clears++;
     const pay=res.place&&res.prize>0&&arenaSave.paid[cls.id]!==d;if(pay)arenaSave.paid[cls.id]=d;saveActs();paintArenaBoard(c);
-    const cid=pay?queueCoins({from:cls.name,coins:res.prize,lines:[`${PLACE_NAME[res.place]} in the ${cls.name} · ${res.prize} 🪙`]}):null;
+    const FIRST_BONUS=50,bonus=firstRos&&pay?FIRST_BONUS:0;
+    const cid=pay?queueCoins({from:cls.name,coins:res.prize+bonus,lines:[`${PLACE_NAME[res.place]} in the ${cls.name} · ${res.prize} 🪙`,...(bonus?[`Your first rosette! · ${bonus} 🪙`]:[])]}):null;
     if(res.eliminated)sfx('bonk');else{sfx('fanfare');acts.arena.cheer();}
     const [ca,cb]=ROSETTE[res.place],ink=res.place===3?'#3a2a22':'#fff';
     const table=res.all.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${r.eliminated?'–':PLACE_NAME[i+1]}</td><td>${r.name}</td><td>${r.eliminated?'out':r.faults+(r.faults===1?' fault · ':' faults · ')+r.time.toFixed(1)+' s'}</td></tr>`).join('');
     const parts=[res.knock?`${res.knock} rail${res.knock>1?'s':''} down`:'',res.refuse?`${res.refuse} refusal${res.refuse>1?'s':''}`:'',res.timeFaults?`${res.timeFaults} time fault${res.timeFaults>1?'s':''}`:''].filter(Boolean).join(' · ');
     adventureUI.open(res.eliminated?'Eliminated':res.clear?'Clear round! 🏅':PLACE_NAME[res.place]+' place!',`${ARENA_CSS}<div class="ar-ros" style="--a:${ca};--b:${cb};--ink:${ink}"><span>${res.eliminated?'Out':PLACE_NAME[res.place]}</span></div>
       <p style="text-align:center">${res.eliminated?`${(mounted||called).data.name} stopped three times. Practise on the fences beside the ring and try again!`:`${cls.name} · ${res.time.toFixed(1)} s (${res.allowed} s allowed) · ${res.faults} faults${parts?' ('+parts+')':''}${fresh?' · your best ever!':''}`}</p>
-      <table class="ar-tab">${table}</table>${pay?`<button class="primary full" id="ar-collect" style="margin-top:14px">Collect ${res.prize} Trotties</button>`:res.place&&res.prize?'<p style="text-align:center">You already won today’s prize in this class. Come back tomorrow!</p>':''}<button class="secondary full" id="ar-again" style="margin-top:10px">Go again</button>`);
-    adventureUI.dialog.querySelector('#ar-again').onclick=()=>{adventureUI.close();enterClass(cls.id);};
-    const col=adventureUI.dialog.querySelector('#ar-collect');if(col)col.onclick=()=>{adventureUI.close();if(cid)showCollect({title:`${cls.icon} ${PLACE_NAME[res.place]} in the ${cls.name}!`,ids:[cid]});};}
+      <table class="ar-tab">${table}</table>${pay?`<button class="primary full" id="ar-collect" style="margin-top:14px">Collect ${res.prize+bonus} Trotties${bonus?' (first rosette bonus!)':''}</button>`:res.place&&res.prize?'<p style="text-align:center">You already won today’s prize in this class. Come back tomorrow!</p>':''}<button class="secondary full" id="ar-again" style="margin-top:10px">Go again</button>${pay?'':nextBtnHTML()}`);
+    adventureUI.dialog.querySelector('#ar-again').onclick=()=>{adventureUI.close();enterClass(cls.id);};wireNextBtn();
+    const col=adventureUI.dialog.querySelector('#ar-collect');if(col)col.onclick=()=>{adventureUI.close();if(cid)showCollect({title:`${cls.icon} ${PLACE_NAME[res.place]} in the ${cls.name}!`,ids:[cid],onDone:()=>tell('Next: '+nextStep(stepState()).text.replace(/[.!]$/,'')+'. Tap the chip at the top to go.',6)});};}
   // ---- v162 Jump Training (note #49, step C): real jump height, the take-off strip, the training lane, the Cup qualifier ----
   const SHOWS_BY={clover:'Clover Cup'};let lastTakeoff=null,laneRun=[],autoJump=false,groundV=0;
   function horseRec(d){return RanchUI.horse(d.id)||d;}
@@ -1927,26 +2090,144 @@ export function createWorld(host,{horses,storageKey='guest',preferredHorse='will
     if(left<=0){tell(`${clears} of 3 clear. ${name} has trained three times today: Jumping grows again tomorrow. Practice is still fine!`,5);return;}
     const gain=TR.sessionGain(res,j);if(!gain){tell(`No clear fences that time, so no training points. Try again!`,4);return;}
     RanchUI.set({...r,herd:r.herd.map(x=>x.id===h.id?TR.addSession(x,gain,day,j):x)},{quiet:true});const nj=jumpingOf(d);
-    sfx('chime');tell(`🏋️ Training done: ${clears} of 3 clear · Jumping ${j} → ${nj} · ${left-1} session${left-1===1?'':'s'} left today`,6);}
+    sfx('chime');tell(`🏋️ Training done: ${clears} of 3 clear · Jumping ${j} → ${nj} · ${left-1} session${left-1===1?'':'s'} left today. Next: ${nextStep(stepState()).text}`,7);}
   function openTraining(){const d=(mounted||called)?.data;if(!d){tell('Bring your horse to train!',3);return;}
     const h=horseRec(d),j=jumpingOf(d),left=TR.sessionsLeft(h,dayNumber()),top=topSpeedNow(),q=TR.qualified(h,'clover');
     const rows=PRACTICE.map(f=>{const ms=TR.minSpeed(j,f.h);return `<li><b>${f.label[0].toUpperCase()+f.label.slice(1)}</b>: ${ms<=top?`clears from ${gaitWord(ms)}`:'too high for now'}</li>`;}).join('');
-    adventureUI.open('Jump Training',`${ARENA_CSS}<p>The sign reads: “Ride down the lane over all three fences in a row, either way. Take off on the gold strip: the faster you go, the further back it is. Every clear fence trains Jumping, and the high one counts most.”</p>
-      <div class="ar-cls"><b>${d.name} · Jumping ${j}/100</b><div style="height:12px;border-radius:6px;background:#eee;overflow:hidden"><i style="display:block;height:100%;width:${j}%;background:#2f6fb5"></i></div>
+    adventureUI.open('Jump Training',`${ARENA_CSS}<p>The sign reads: “Jump all three fences in a row. Take off on the gold strip!”</p>
+      <div class="ar-cls"><b>${d.name} · Jumping ${Math.max(1,Math.min(10,Math.round(j/10)))}/10</b><div style="height:12px;border-radius:6px;background:#eee;overflow:hidden"><i style="display:block;height:100%;width:${j}%;background:#2f6fb5"></i></div>
       <span>${d.loaner?'Test-ride horses can’t train.':`Training sessions left today: ${left} of ${TR.SESSIONS_PER_DAY}`}</span><ul style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.5">${rows}</ul></div>
       <div class="ar-cls"><b>🏅 Clover Cup Qualifier</b><span>${q?`✓ ${d.name} is qualified for the Clover Cup.`:'Jump the Cup’s course clear (no rails, no stops, inside the time) at the show ring, and your horse is qualified for good. The two high fences need a well-trained jumper.'}</span></div>`);}
   function finishQualifier(res,cls){const d=(mounted||called).data,name=d.name,ok=res.clear&&!res.eliminated,h=horseRec(d);
     if(ok&&!TR.qualified(h,cls.qualifier)){const r=RanchUI.get();if(r&&r.herd.some(x=>x.id===h.id))RanchUI.set({...r,herd:r.herd.map(x=>x.id===h.id?TR.withQual(x,cls.qualifier,dayNumber()):x)},{quiet:true});}
     const saved=ok&&TR.qualified(horseRec(d),cls.qualifier);if(ok){sfx('fanfare');acts.arena.cheer();}else sfx('bonk');
     const parts=[res.knock?`${res.knock} rail${res.knock>1?'s':''} down`:'',res.refuse?`${res.refuse} stop${res.refuse>1?'s':''}`:'',res.timeFaults?`${res.timeFaults} s over the time`:''].filter(Boolean).join(' · ');
-    adventureUI.open(ok?'Qualified! 🏅':'Not qualified yet',`${ARENA_CSS}<p style="text-align:center">${ok?(saved?`${name} jumped clear in ${res.time.toFixed(1)} s (${res.allowed} s allowed). ${name} can enter the ${SHOWS_BY[cls.qualifier]} now, for good!`:`Clear in ${res.time.toFixed(1)} s! Only your own horses can qualify, though.`):`${res.eliminated?name+' stopped three times':parts}. A qualifier needs a clear round: no rails, no stops, inside ${res.allowed} s.`}</p>${ok?'':'<p style="text-align:center">Tip: train Jumping on the lane beside the ring (three sessions a day). A better jumper clears the high fences without a flat-out gallop.</p>'}<button class="secondary full" id="ar-again" style="margin-top:10px">${ok?'Ride it again':'Try again'}</button>`);
-    adventureUI.dialog.querySelector('#ar-again').onclick=()=>{adventureUI.close();enterClass(cls.id);};}
+    adventureUI.open(ok?'Qualified! 🏅':'Not qualified yet',`${ARENA_CSS}<p style="text-align:center">${ok?(saved?`${name} jumped clear in ${res.time.toFixed(1)} s (${res.allowed} s allowed). ${name} can enter the ${SHOWS_BY[cls.qualifier]} now, for good!`:`Clear in ${res.time.toFixed(1)} s! Only your own horses can qualify, though.`):`${res.eliminated?name+' stopped three times':parts}. A qualifier needs a clear round: no rails, no stops, inside ${res.allowed} s.`}</p>${ok?'':'<p style="text-align:center">Tip: train Jumping on the lane beside the ring (three sessions a day). A better jumper clears the high fences without a flat-out gallop.</p>'}<button class="secondary full" id="ar-again" style="margin-top:10px">${ok?'Ride it again':'Try again'}</button>${ok?nextBtnHTML():''}`);
+    adventureUI.dialog.querySelector('#ar-again').onclick=()=>{adventureUI.close();enterClass(cls.id);};wireNextBtn();}
+  // ---- v163 Events board, Next step chip, Take me there, start outside (note #50; the rules are in events-board.mjs) ----
+  const BEEN_OUT='trottville-been-out';function beenOut(){try{localStorage.setItem(BEEN_OUT,'1');}catch{}}
+  const myHorse=()=>companions[myIndex]||null;
+  // What has to happen before riding: tack/taming (rideBlockMsg), then a meal today or the vet. Device ranch only.
+  // careGo: where its Take me there goes (Otis for tack, the vet, the stall to feed or tame, nowhere for a foal).
+  // short = the chip's line (step 3: the chip stays at two lines; the long msg is for tells and the board).
+  function careInfo(h){if(!h)return null;const m=rideBlockMsg(h);if(m){const b=G.rideBlock(h.data),n=h.data.name;
+      const short=b==='tack'?`${n} needs tack: Starter Kit at Otis’s`:b==='foal'?`${n} is a foal: too young to ride`:`Tame ${n}: pet, brush, feed (${G.tamePct(h.data)}%)`;
+      return {msg:m,short,go:b==='tack'?'otis':b==='foal'?null:'stall'};}
+    const live=RanchUI.horse(h.data.id);if(!live||live.retired)return null;const c=condition(live);
+    return c.id==='fed'?null:c.id==='unwell'?{msg:`${h.data.name} is unwell: the vet comes first`,short:`${h.data.name} is unwell: see the vet`,go:'vet'}:{msg:`Feed ${h.data.name} in the stall first`,go:'stall'};}
+  const careMsg=h=>careInfo(h)?.msg||'';
+  function showNeeds(k,d){const rec=horseRec(d);return entryNeeds(k.show,{tooOld:G.tooOldToCompete(rec),level:horseLevel(d.xp),upgradedSaddle:G.upgraded(G.tackOf(d).saddle),hasOutfit:G.canShow(loadWallet()),qualified:TR.qualified(rec,k.show.id)});}
+  const CLS=id=>ARENA_CLASSES.find(k=>k.id===id);
+  function stepState(){const h=myHorse();if(!h)return {horse:''};const d=h.data,rec=horseRec(d);
+    const ci=careInfo(h);return {horse:d.name,care:ci?.msg||'',careShort:ci?.short,careGo:ci?.go??null,trained:!!rec.train,jumping:jumpingOf(d),left:TR.sessionsLeft(rec,dayNumber()),qualified:TR.qualified(rec,'clover'),
+      needs:showNeeds(CLS('cup'),d).map(n=>n.id),cupDone:!!arenaSave.best.cup,grandNeeds:showNeeds(CLS('grand'),d).map(n=>n.id),grandDone:!!arenaSave.best.grand,
+      perDay:TR.SESSIONS_PER_DAY,pending:pendingCoins(),coins:loadWallet().coins,paid:Object.fromEntries(['open','cup','grand'].map(k=>[k,arenaSave.paid[k]===today()])),
+      fees:{cup:SHOW_DEFS.clover.fee,grand:SHOW_DEFS.grand.fee},prices:{saddle:G.TACK.saddle.price},upgrade:nextUpgrade(h),tour:tourOn()};}
+  // Polish sprint step 1: the cheapest useful upgrade for the "upgrade" stage (shows' must-haves are handled in nextStep).
+  function nextUpgrade(h){const d=h?.data;if(!d||d.loaner)return null;const t=G.tackOf(horseRec(d)),sh=G.shoesOf(horseRec(d)).id,c=[];
+    if(!G.upgraded(t.bridle))c.push({price:G.TACK.bridle.price,text:`Upgrade ${d.name}’s bridle at Otis’s (${G.TACK.bridle.price} 🪙): full control`,short:`Bridle upgrade at Otis’s (${G.TACK.bridle.price} 🪙)`,go:'otis'});
+    if(['none','free','loan'].includes(sh)){const st=G.SHOE_TIERS[0];c.push({price:st.price,text:`Get ${d.name} ${st.name.toLowerCase()} at Otis’s (${st.price} 🪙): better grip`,short:`${st.name} at Otis’s (${st.price} 🪙)`,go:'otis'});}
+    return c.sort((a,b)=>a.price-b.price)[0]||null;}
+  const LANE_SPOT={x:PRACTICE[0].x,z:PRACTICE[0].z-15,yaw:Math.PI};
+  const RING_SPOT={x:ARENA_POST.x+1.5,z:ARENA_POST.z-2.5,yaw:Math.PI};   // at Marigold's entry post, facing the ring
+  // v164 (note #51, Yoshi: "I do want to avoid jumping to another area of the map… kids get familiar with how to get
+  // places"): "Show me the way" never moves you. Outdoors it draws the gold trail; indoors (Hazel, Otis, your stall) it
+  // walks you there in the barn, or trails you to the barn doors first.
+  const BARN_OUT={x:-12,z:4.5};
+  function takeMeTo(go){if(!go||!DESTS[go])return;if(skyRide){tell('Tap “Fly home” first.',3);return;}if(chair){tell('Stay on the chair until the station.',3);return;}
+    if(adventureUI?.dialog?.open)adventureUI.close();if(worldMap?.isOpen)worldMap.close();if(round)endRound(null);if(run)endRun(null);
+    const h=myHorse();playLog('place',{id:'go-'+go,how:'trail'});
+    if(go==='vet'){openService('vet');return;}
+    if(go==='collect'){showCollect({title:'Your Trotties'});return;}
+    if(go==='stall'&&caring){tell(`You’re in ${h?.data.name||'your horse'}’s stall. Tap the carrot pail to feed, or the brush and the buttons below to look after them.`,6);return;}
+    const inBarn=area==='barn'&&!inMarket();
+    if(go==='market'){if(caring)leaveCare();const ho=hoofOut();startTrail({x:ho.x,z:ho.z},'Hoofhaven Horse Market',()=>tell('Hoofhaven Horse Market. Tap the big doors to go in.',5));return;}
+    if(!DESTS[go].out){
+      if(!inBarn){startTrail(BARN_OUT,'the barn',()=>tell(`Tap the big barn doors to go in. ${go==='hazel'?'Hazel’s counter':go==='otis'?'Otis’s tack room':'Your horse’s stall'} is inside.`,6));return;}
+      if(go==='stall'){if(mounted)dismount();if(enterCare())tell(startNote||'Here’s your horse’s stall.',6);else{if(walkTo({x:-8.4,z:-8.6}))doOnArrival=()=>{if(!enterCare())tell('Your horse isn’t in the stall. Call them home with the whistle.',5);};tell('Walking to your horse’s stall.',3);}return;}
+      if(caring)leaveCare();if(mounted)dismount();
+      if(go==='otis'){if(walkTo(TACK_SPOT))doOnArrival=()=>talkToOtis();tell('Walking to Otis in the tack room.',3);}
+      else{if(walkTo({x:COUNTER.x-1.6,z:COUNTER.z}))doOnArrival=()=>talkToHazel();tell('Walking to Hazel’s counter.',3);}return;}
+    if(caring)leaveCare();beenOut();const spot=go==='lane'?LANE_SPOT:RING_SPOT;
+    const begin=()=>startTrail({x:spot.x,z:spot.z},DESTS[go].name,()=>{if(go==='ring'&&mounted)openArena();
+      else tell(go==='lane'?`Jump Training! Ride over all three fences.`:`The Show Ring. Talk to Marigold at the post.`,6);});
+    // Overnight 2026-12-09 (play-test: the tour's gold-trail chip was a dead tap inside the barn): from the barn, step
+    // out through the doors first (same move as leaveBarn), then draw the trail outside.
+    if(inBarn){iris(()=>{setArea('outdoor');yaw=.6;pitch=.3;moveTo(BARN_OUT.x,BARN_OUT.z);begin();tell(`Out you go! Follow the gold trail to ${DESTS[go].name}.`,5);});return;}
+    begin();
+    if(area!=='outdoor')tell(`Head out through the big doors: the gold trail to ${DESTS[go].name} starts outside.`,6);}
+  // The board: next step on top, then Clover Downs (classes, who can enter, today's leaders), training, show gear.
+  const EV_CSS='<style>.ev-next{background:#2f6fb5;color:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:8px;margin:4px 0 14px}.ev-next small{font:800 12px system-ui;letter-spacing:1.5px;opacity:.85}.ev-next b{font-size:18px;line-height:1.3}.ev-next button{background:#fff;color:#1f4f86;border:0}.ev-sec{border:2px solid #e3cf9f;border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:7px}.ev-sec h3{margin:0;font-size:18px}.ev-sec p{margin:0;font-size:14px;line-height:1.4}.ev-row{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:14px;line-height:1.35}.ev-row b{font-size:15px}.ev-ok{color:#2f6b3a;font-weight:700}.ev-no{color:#8a5a3c}.ev-loop{list-style:none;display:flex;gap:3px;margin:0;padding:0}.ev-loop li{flex:1 1 0;min-width:0;text-align:center;font:800 10.5px system-ui;letter-spacing:0;white-space:nowrap;padding:5px 2px;border-radius:9px;background:#ffffff26;color:#ffffffb3}.ev-loop li.on{background:#ffd25e;color:#3a2a22}.ev-loop li.ok{color:#fff}</style>';
+  // The day's loop as five steps; the one you're on is gold, the ones behind you are ticked.
+  // Ticks are what really happened today (not just the order), so a new player never sees ✓ Train before training.
+  function loopDone(){const h=myHorse(),d=h?.data,rec=d&&horseRec(d),t=arenaSave.today.day===today()?arenaSave.today:{};
+    return {care:!!d&&!careMsg(h),train:!!rec&&TR.sessionsLeft(rec,dayNumber())<TR.SESSIONS_PER_DAY,show:Object.keys(t).some(k=>k!=='day'),earn:pendingCoins()===0&&ARENA_CLASSES.some(k=>arenaSave.paid[k.id]===today()),upgrade:false};}
+  function loopStrip(st){const at=st.stage==='rest'?-1:LOOP.indexOf(st.stage),ok=loopDone();
+    return `<ol class="ev-loop" aria-label="Today’s loop">${LOOP.map((x,i)=>{const on=i===at,tick=!on&&ok[x];return `<li class="${on?'on':tick?'ok':''}"${on?' aria-current="step"':''}>${tick?'✓ ':''}${STAGE_WORD[x]}</li>`;}).join('')}</ol>`;}
+  // The same next step at the end of a results card.
+  function nextBtnHTML(){const st=nextStep(stepState());return `<button class="secondary full ev-after" style="margin-top:10px"><b>Next:</b> ${escapeHTML(st.text)}</button>`;}
+  function wireNextBtn(){const b=adventureUI.dialog.querySelector('.ev-after');if(b)b.onclick=()=>{adventureUI.close();const st=nextStep(stepState());if(st.go)takeMeTo(st.go);else openEvents();};}
+  function openEvents(){const st=nextStep(stepState()),h=myHorse(),d=h?.data,day=today(),t=arenaSave.today.day===day?arenaSave.today:{},rec=d&&horseRec(d);
+    const btn=(g,label='Show me the way',cls='primary')=>`<button type="button" class="${cls} full" data-go="${g}">${label}</button>`;
+    const classRow=k=>{let s;
+      if(k.qualifier)s=!d?'':TR.qualified(rec,k.qualifier)?`<span class="ev-ok">✓ ${escapeHTML(d.name)} is qualified</span>`:`Free. One clear round qualifies ${escapeHTML(d.name)} for the Clover Cup.`;
+      else if(!k.show)s=`Open to everyone. Prizes ${k.prize.join(' / ')} 🪙.`;
+      else{const n=d?showNeeds(k,d):[];s=n.length?`<span class="ev-no">Needs: ${n.map(x=>escapeHTML(x.text)).join(' · ')}</span>`:`<span class="ev-ok">✓ ${escapeHTML(d.name)} can enter</span> · ${k.fee.toLocaleString('en-US')} 🪙 to enter, win up to ${k.prize[0].toLocaleString('en-US')}.`;}
+      const r=t[k.id];return `<div class="ev-row"><span aria-hidden="true">${k.icon}</span><div><b>${k.name}</b><br>${s}${r&&r.place&&!k.qualifier?` · your best today: ${PLACE_NAME[r.place]}`:''}</div></div>`;};
+    const leaders=arenaRivals(arenaCourse(day,'cup')).slice().sort((a,b)=>a.faults-b.faults||a.time-b.time).slice(0,3).map((r,i)=>`${PLACE_NAME[i+1]} ${escapeHTML(r.name)} (${r.faults} flt)`).join(' · ');
+    const j=d?jumpingOf(d):0,left=rec?TR.sessionsLeft(rec,dayNumber()):0,w=loadWallet(),saddleOK=d&&G.upgraded(G.tackOf(d).saddle),jacket=G.canShow(w);
+    adventureUI.open('📅 Shows & Events',`${EV_CSS}<div class="ev-next">${loopStrip(st)}<small>NEXT STEP · ${STAGE_WORD[st.stage].toUpperCase()}</small><b>${escapeHTML(st.text)}</b>${st.go?btn(st.go,'Show me the way','secondary'):''}</div>
+      <div class="ev-sec"><h3>🎀 Clover Downs Show Ring</h3><p>Marigold, the ring steward, takes entries. Today’s course is ${arenaCourse(day,'open').plan}.</p>${ARENA_CLASSES.map(classRow).join('')}
+        <p>👀 Watch from the stands. Today’s Clover Cup leaders: ${leaders}.</p>${st.go==='ring'?'':btn('ring')}</div>
+      <div class="ev-sec"><h3>⏱ Jump Training lane</h3><p>Beside the show ring. Ride over all three fences in a row to train Jumping.${d?` ${escapeHTML(d.name)}: Jumping ${j} · ${left} of ${TR.SESSIONS_PER_DAY} sessions left today.`:''}</p>${st.go==='lane'?'':btn('lane')}</div>
+      <div class="ev-sec"><h3>🛍 Show gear</h3><div class="ev-row"><span aria-hidden="true">🧥</span><div><b>Show Jacket</b> from Hazel in the barn<br>${jacket?'<span class="ev-ok">✓ You have one</span>':'1,500 🪙'}</div></div>
+        <div class="ev-row"><span aria-hidden="true">🐴</span><div><b>Upgraded saddle</b> from Otis in the tack room<br>${saddleOK?`<span class="ev-ok">✓ ${escapeHTML(d.name)} has one</span>`:'Any saddle upgrade counts'}</div></div>
+        ${!jacket&&st.go!=='hazel'?btn('hazel','Go to Hazel','secondary'):''}${d&&!saddleOK&&st.go!=='otis'?btn('otis','Go to Otis','secondary'):''}</div>`);
+    adventureUI.dialog.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>takeMeTo(b.dataset.go));}
+  // The chip: always on screen, one goal; tap it to go there. 📅 opens the whole board.
+  const chip=makeChip(host);
+  // Polish sprint step 2: during the first-10-minutes tour the chip shows the tour's short line (tour.mjs) and the
+  // thing to tap glows. Tapping the chip does that step too (Ride, Show me the way); the last step ends the tour.
+  const tourNow=st=>{if(!tourOn())return null;const d=myHorse()?.data,live=d&&RanchUI.horse(d.id);return tourStep({where:'world',horse:d?.name,mounted:!!mounted,next:st,tame:live?G.tourTamePct(live):null});};
+  chip.querySelector('.ev-chip-go').onclick=()=>{const st=nextStep(stepState()),tv=tourNow(st);
+    if(tv){const el=(tv.target||[]).map(q=>document.querySelector(q)).find(e=>e&&e.getClientRects().length);
+      if(tv.end){tourEnd('done');chipWas='';}if(el&&!tv.end)el.click();else if(tv.go)takeMeTo(tv.go);return;}
+    if(st.go)takeMeTo(st.go);else openEvents();};
+  chip.querySelector('.ev-chip-skip').onclick=()=>{tourEnd('skipped');chipWas='';tourGlow(null);tell('Tour skipped. The blue chip still shows your next step.',4);};
+  // v172: the 📅 lives on its own in the top-right corner (the chip sits top-left), so neither covers the horse.
+  const evCal=chip.querySelector('.ev-chip-all');evCal.classList.add('ev-cal');host.append(evCal);evCal.onclick=()=>openEvents();
+  let chipAt=0,chipWas='';
+  function paintChip(now){if(now-chipAt<400)return;chipAt=now;const busy=!!(round||skyRide||chair||run||localRace||climb||upClimb||(area!=='outdoor'&&area!=='barn')||inMarket()||mounted?.loaner);
+    chip.hidden=busy;evCal.hidden=busy||tourOn();if(busy){tourGlow(null);host.classList.remove('ev-collecting');return;}const st0=nextStep(stepState()),tv=tourNow(st0),st=tv?{...st0,...tv,short:tv.text}:st0;host.classList.toggle('ev-collecting',st0.id==='collect');
+    chip.classList.toggle('ev-tour',!!tv);chip.querySelector('.ev-chip-skip').hidden=!tv;
+    // No target on screen: a results card's Next button, else the close button of a sheet left open, else the chip.
+    tourGlow(!tv?null:[...(tv.target||[]),'dialog[open] .ev-after','.rn-sheet .rn-x'].map(q=>document.querySelector(q)).find(e=>e&&e.getClientRects().length)||(tv.go||tv.end?chip.querySelector('.ev-chip-go'):null));
+    const line=st.short||st.text;if(line!==chipWas){chipWas=line;chip.querySelector('.ev-chip-t').textContent=line;const k=chip.querySelector('.ev-chip-k');k.textContent=STAGE_WORD[st.stage].toUpperCase();k.dataset.stage=st.stage;chip.querySelector('.ev-chip-go').setAttribute('aria-label',STAGE_WORD[st.stage]+' step: '+st.text+(st.go?'. Tap to go there.':''));
+      chip.classList.remove('ev-new');void chip.offsetWidth;chip.classList.add('ev-new');}}
+  // The notice board outside the big barn doors (the same poster as the stall wall).
+  const EV_BOARD={x:-9.4,z:1.6};
+  {const g=new T.Group(),wood=new T.MeshStandardMaterial({color:'#7a5634',roughness:.9}),bx=new T.BoxGeometry(1,1,1);
+    for(const sx of [-.75,.75]){const p=new T.Mesh(bx,wood);p.scale.set(.14,2.5,.14);p.position.set(sx,1.25,0);g.add(p);}
+    const back=new T.Mesh(bx,wood);back.scale.set(1.7,2.0,.08);back.position.set(0,1.95,-.02);g.add(back);const roof=new T.Mesh(bx,wood);roof.scale.set(1.95,.1,.4);roof.position.set(0,3.0,.05);g.add(roof);
+    const p=posterMesh(T,posterTex,{w:1.3,h:1.73});p.position.set(0,1.95,.03);g.add(p);
+    g.position.set(EV_BOARD.x,groundY(EV_BOARD.x,EV_BOARD.z),EV_BOARD.z);g.rotation.y=Math.atan2(-12-EV_BOARD.x,4.5-EV_BOARD.z);outdoors.add(g);}
+  // A returning player starts outside the barn doors on their horse; the stall only on a first visit or when the horse needs care.
+  // Overnight 2026-12-09: a player back on a later day (the first-day tour aged out) gets a welcome-back line and the
+  // daily gift card, instead of tour step 1 again.
+  function startAtHome(){const h=myHorse();let out=false;try{out=!!localStorage.getItem(BEEN_OUT);}catch{}
+    tourOn();const wb=takeWelcome();if(wb)queueMicrotask(()=>{try{RanchUI.maybeStreak?.({anywhere:true});}catch{}});
+    const wbLine=wb&&h?`Welcome back! ${h.data.name} missed you.`:'';
+    if(!startOutside({visited:out?2:(adventure.visited||[]).length,hasHorse:!!h,needsCare:!!careMsg(h)})){startInStall();if(wbLine)startNote=wbLine+' '+(careMsg(h)||'');return true;}
+    setArea('outdoor');yaw=.6;pitch=.3;moveTo(-12,4.5);const hx=position.x+1.2;h.root.position.set(hx,groundY(hx,position.z),position.z);h.area='outdoor';mount(h);
+    // v167 (say it once): the chip already shows the next step, so the welcome doesn't repeat it.
+    startNote=wbLine?`${wbLine} You’re just outside the barn.`:`Welcome back! You and ${h.data.name} are just outside the barn.`;return false;}
   showArenaClass('open');
   function actInteract(n){if(n.kind==='climb'){if(mounted&&n.c.ground){tell('Hop down first. Horses can’t climb!',3);return;}n.c.go();return;}if(n.kind==='look'){openVista(n.look);return;}if(n.kind==='fish'){openFishing();return;}
     if(n.kind==='host'){if(!n.h.activity){n.h.k=(n.h.k??-1)+1;tell(n.h.name+': '+n.h.lines[n.h.k%n.h.lines.length],6);return;}tell(n.h.name+': '+n.h.lines[Math.floor(Date.now()/9000)%n.h.lines.length],4);beginActivity(ACTIVITY_BY_ID[n.h.activity]);return;}
     if(n.kind==='start'){beginActivity(n.a);return;}
     if(n.kind==='arena'){openArena();return;}
     if(n.kind==='train'){openTraining();return;}
+    if(n.kind==='events'){openEvents();return;}
     if(n.kind==='pumpkin'){const a=ACTIVITY_BY_ID.pumpkins,g=acts.golden(today());if(n.p===g){finishRun(a,run?.id==='pumpkins'?performance.now()-run.t0:0);return;}
       const gp=PUMPKINS[g],me=PUMPKINS[n.p],dist=Math.hypot(gp.x-me.x,gp.z-me.z);tell(dist<6?'Just orange… but you’re very warm!':dist<14?'Plain orange. Warmer…':'Just a pumpkin. Colder!',3);sfx('bonk');}}
   // ---- v104: flying above the clouds on a pegasus (your own horse, with wings), from Pegasus Perch ----
@@ -2032,7 +2313,7 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
     if(run&&run.id!=='pumpkins'){const a=ACTIVITY_BY_ID[run.id];if(area!=='outdoor'||(a.mounted&&!mounted))endRun(a.name+' stopped: '+(a.mounted?'you got off your horse.':'you went inside.'));
       else if(runAbandoned(run,position))endRun(a.name+' stopped: you rode too far away.');
       else{const ev=stepRun(run,position,now);if(ev?.type==='next'){acts.setTarget(run);sfx('pop');}else if(ev?.type==='found'){acts.setTarget(run);const w=FOUND_WORDS[a.id]||['Found',''];sfx(a.id==='piglets'?'snort':'sparkle');tell(a.icon+' '+w[0]+' '+ev.n+' of '+a.points.length+'!'+(w[1]?' '+w[1]:''),3);}else if(ev?.type==='done')finishRun(a,ev.ms);}}
-    arenaTick(now);
+    arenaTick(now);try{paintChip(now);}catch(err){chip.hidden=true;evCal.hidden=true;}
     if(area==='outdoor'){const i=lakeStone(position.x,position.z);if(i>=0&&!mounted){stoneRun||={lo:i,hi:i};stoneRun.lo=Math.min(stoneRun.lo,i);stoneRun.hi=Math.max(stoneRun.hi,i);
         if(stoneRun.lo===0&&stoneRun.hi===STONES.length-1&&!stoneRun.done){stoneRun.done=true;sfx('sparkle');if(actSave.daily.stones!==today()){actSave.daily.stones=today();saveActs();const cid=queueCoins({from:'Lily Lake',coins:10,lines:['Across the stepping-stones · 10 🪙']});if(cid)showCollect({title:'Across Lily Lake without a splash!',ids:[cid]});}else tell('Across the stepping-stones again! Not a single splash.',3);}}
       else if(stoneRun&&Math.hypot(position.x+209,position.z-3)>14)stoneRun=null;}
@@ -2049,9 +2330,13 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
     if(area==='outdoor'){
       nearestPlace=LOCATIONS.map(l=>({...l,distance:Math.hypot(l.x-position.x,l.z-position.z)})).sort((a,b)=>a.distance-b.distance)[0];
       if(nearestPlace.distance<5&&(nearestPlace.id!=='summit'||adventure.summit))markVisit(nearestPlace);
-      {const rg=regionAt(position.x,position.z);if(Math.abs(position.x)<=310&&Math.abs(position.z)<=310&&!adventure.regions.includes(rg.id)){adventure.regions.push(rg.id);saveAdventure();playLog('region',{id:rg.id});sfx('chime',{vol:.7});tell('☁️ '+rg.name+' explored ('+adventure.regions.length+' of 9)! The map clouds clear wherever you ride.',6);}}
-      // Map fog: mark the 10 m cell you are in; saved at most every 3 s while you ride (world-map.js clears round each).
-      {if(fogSrc!==adventure.fog){fogB=fogBits(adventure.fog);fogSrc=adventure.fog;}if(fogMark(fogB,position.x,position.z))fogDirty=true;if(fogDirty&&performance.now()-fogSaved>3000){fogDirty=false;fogSaved=performance.now();adventure.fog=fogSrc=fogString(fogB);saveAdventure();}}
+      {const rg=regionAt(position.x,position.z);if(!autoRide&&Math.abs(position.x)<=310&&Math.abs(position.z)<=310&&!adventure.regions.includes(rg.id)){adventure.regions.push(rg.id);saveAdventure();playLog('region',{id:rg.id});sfx('chime',{vol:.7});tell('☁️ '+rg.name+' explored ('+adventure.regions.length+' of 9)! The map clouds clear wherever you ride.',6);}}
+      // v164 (note #51, Yoshi: "the only way to uncover clouds is to actually use your finger to ride somewhere"): clouds
+      // clear only while YOU steer (stick, keys or a tap on the ground). Auto-ride, the ski lift and sky rides leave them.
+      // Every 10 m cell whose centre is within FOG_R of you clears; checked each 2 m; saved at most every 3 s.
+      {if(fogSrc!==adventure.fog){fogB=fogBits(adventure.fog);fogSrc=adventure.fog;}
+        if(!autoRide&&!chair&&!skyRide&&(!fogLast||Math.abs(position.x-fogLast.x)+Math.abs(position.z-fogLast.z)>2)){fogLast={x:position.x,z:position.z};if(fogMarkR(fogB,position.x,position.z,FOG_R))fogDirty=true;}
+        if(fogDirty&&performance.now()-fogSaved>3000){fogDirty=false;fogSaved=performance.now();adventure.fog=fogSrc=fogString(fogB);saveAdventure();mapProgress();}}
       {const st=nearStation();if(st&&st.id!==nearStationId&&!herd.active)tell(st.icon+' '+st.name+' · press Interact to '+(st.kind==='herd'?'start herding (ride in)':'play')+'.',4);nearStationId=st?.id||null;}
       if(herd.round){const r=herd.update(delta,{x:position.x,z:position.z,mounted:!!mounted},(x,z,rad)=>blocked(x,z,rad,0,outdoorObstacles));
         if(r?.done){markDone('herd');const first=barnPayFirst('herd'),pay=first?r.reward:Math.max(3,Math.round(r.reward/4));const cid=queueCoins({from:'Grapevine Paddock',coins:pay,lines:['All foals penned in '+r.seconds.toFixed(1)+' s · '+pay+' 🪙'+(first?'':' (full pay again tomorrow)')]});tell('All foals penned in '+r.seconds.toFixed(1)+' seconds!'+(r.fresh?' New best!':' Best '+r.best.toFixed(1)+' s.'),7);if(cid)showCollect({title:'Foals safely home!',ids:[cid]});}
@@ -2135,13 +2420,19 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
       friendsHere:()=>network?.friendsHere()||Promise.resolve([])});
     // friends.js reads this: invites need the world open; the race you're nearest is the default pick.
     window.TrottWorld=worldAPI;
-    worldMap=createWorldMap(host,{obstacles:outdoorObstacles.filter(o=>!o.maze),visited:()=>adventure.visited,regions:()=>adventure.regions,fog:mapFog,player:()=>({x:position.x,z:position.z,h:(mounted?mounted.root:avatar.root).rotation.y}),info:mapInfo,quests:()=>quests?.mapPins()||[],today:()=>todayActivities({daily:adventure.daily||{},done:loadDone(),visited:adventure.visited,player:{x:position.x,z:position.z}}),snow:()=>({cover:sky.snowCover,fall:area==='outdoor'?sky.snowFall:0}),onRide:rideTo,onJump:jumpTo,onGo:goToQuest,onOpen:()=>{cancelWalk();closeCompactPanels();if(adventureUI?.dialog.open)adventureUI.close();quests?.endTalk();quests?.closeLog?.();},onClose:clearInput,
+    worldMap=createWorldMap(host,{obstacles:outdoorObstacles.filter(o=>!o.maze),visited:()=>adventure.visited,regions:()=>adventure.regions,fog:mapFog,player:()=>({x:position.x,z:position.z,h:(mounted?mounted.root:avatar.root).rotation.y}),info:mapInfo,quests:()=>quests?.mapPins()||[],today:()=>todayActivities({daily:adventure.daily||{},done:loadDone(),visited:adventure.visited,player:{x:position.x,z:position.z}}),snow:()=>({cover:sky.snowCover,fall:area==='outdoor'?sky.snowFall:0}),onRide:rideTo,onTrail:g=>typeof g==='string'?trailTo(g):trailQuest(g),canAuto,onFree:g=>takeMeTo(g),onGo:goToQuest,onOpen:()=>{cancelWalk();closeCompactPanels();if(adventureUI?.dialog.open)adventureUI.close();quests?.endTalk();quests?.closeLog?.();},onClose:clearInput,
       // Smugglers' Grotto has no place of its own: its pin takes you to the Cloudstep Trailhead; then ride round the foot.
-      extraPins:()=>[...SHOP_PINS,...ACT_PINS,{id:'grotto',name:"Smugglers' Grotto",x:CAVE.x,z:CAVE.z,kind:'secret',icon:'🕳️',go:'mountain',seen:!!adventure.grotto,description:'A smugglers’ cave in the cliff just past the Old Stone Arch. Hop down and walk in on foot.'}]});
+      extraPins:()=>[...SHOP_PINS,...ACT_PINS,{id:'pasture',name:'The Pasture',x:(PASTURE.x0+PASTURE.x1)/2,z:(PASTURE.z0+PASTURE.z1)/2,kind:'activity',icon:'🐎',always:true,seen:true,description:'Hundreds of horses out to grass, and your retired horses too. Whistle here and yours comes out of the herd.',go:{x:PASTURE_ENTRY.x-8,z:PASTURE_ENTRY.z,label:'the Pasture gate'}},{id:'runway',name:'Gallop Runway',x:RUNWAY.x,z:RUNWAY.z0+40,kind:'activity',icon:'🏁',always:true,seen:true,description:'A straight 300 m strip. Gallop through the START gate: top speed and 0–100 m time, best kept per horse.',go:{x:RUNWAY.x,z:RUNWAY.z0-6,label:'the Gallop Runway'}},{id:'grotto',name:"Smugglers' Grotto",x:CAVE.x,z:CAVE.z,kind:'secret',icon:'🕳️',go:'mountain',seen:!!adventure.grotto,description:'A smugglers’ cave in the cliff just past the Old Stone Arch. Hop down and walk in on foot.'}]});
     adventureUI=createAdventureUI(host,{progress:adventure,horses,preferred:preferredHorse,storageKey,area:()=>area,onTrack:id=>tracked=id,onTravel:travel,onEnterBarn:enterBarn,onShowMap:g=>worldMap.open(R(g.x,g.z))/* design-layout spots → nine-regions spots (Appleoosa is at the orchard now) */,onChange:saveAdventure,onGameComplete(id){const action={hay:'feed',water:'feed',feed:'feed',fling:'feed',groom:'groom',muck:'groom',tack:'bond'}[id];if(id==='hay')horses.forEach(h=>onBarnCare(h.id,action));else onBarnCare((mounted||called).data.id,action);if(id!=='feed'&&id!=='fling'){const first=barnPayFirst(id),coins=first?20:5;const cid=queueCoins({from:'Barn game',coins,lines:[first?'Barn game finished · 20 🪙':'Played again today · 5 🪙 (20 again tomorrow)']});if(cid)showCollect({title:'Lovely work!',ids:[cid]});}tell('Lovely work! Daily '+action+' care is shared with your web stable.');},onClose:clearInput});
     // Side quests (note #26, world-quests.js): givers around the valley, Talk, the Quest Log and the quest clock.
     quests=createWorldQuests({T,outdoors,groundY:(x,z)=>chunks.surfaceHeight(x,z),prep:seeThrough,tell,adventureUI,host:$('#world-stage')||host,camera,storageKey,onAccept:()=>{tracked=null;},onPin:a=>{const t=a.target||a;if(t&&t.x!=null)worldMap.open({x:t.x,z:t.z,quest:{title:a.title,todo:a.todo,label:t.label,icon:a.icon,px:a.px,left:a.secondsLeft}});else worldMap.open();}});
     hud=createHud({stage:$('#world-stage')||host});updateHUD();
+    {const side=($('#world-stage')||host).querySelector('.hud-side');whistleBtn=document.createElement('button');whistleBtn.type='button';whistleBtn.id='world-whistle';whistleBtn.className='hud-whistle';whistleBtn.title='Whistle';whistleBtn.setAttribute('aria-label','Whistle for your horse');whistleBtn.innerHTML='<img class="px-ic" src="assets/icons/whistle.webp" alt="">';
+     micBtn=document.createElement('button');micBtn.type='button';micBtn.id='world-mic';micBtn.className='hud-mic';micBtn.title='Call out loud';micBtn.setAttribute('aria-label','Call your horse out loud (microphone)');micBtn.setAttribute('aria-pressed','false');micBtn.className='world-icon hud-tile hud-mic';micBtn.innerHTML='<span class="hud-mic-ic" aria-hidden="true">🎤</span><span class="world-icon-caption" aria-hidden="true">Call by voice</span>';micBtn.dataset.noIcons='';/* v181 (owner): no whistle/mic buttons on screen; the saddle whistles, the mic lives in the menu */($('#world-stage')||host).querySelector('.hud-menu .hud-grid')?.append(micBtn);
+     const callNow=how=>{if(mounted){tell('You’re riding '+mounted.data.name+' already!',2);return;}if(caring){tell(called.data.name+' is right here in the stall.',2);return;}whistleBtn.classList.remove('is-pulse');if(how)tell(how,2);callHorse(called.data.id);};
+     on(whistleBtn,'click',()=>callNow());
+     voice=createVoiceCall({tell,horseName:()=>called?.data?.name,onCall:k=>{if(disposed||mounted||caring)return;callNow(k==='name'?'🎤 '+called.data.name+' heard you say its name!':'🎤 What a whistle!');}});
+     voice.onChange=v=>{micBtn.classList.toggle('is-on',v);micBtn.setAttribute('aria-pressed',String(v));};on(micBtn,'click',()=>voice.toggle());}
     {const ib=$('#world-interact'),pl=document.createElement('button');pl.type='button';pl.id='world-prompt';pl.className='world-prompt';pl.hidden=true;const ic=ib.querySelector('.px-ic');pl.innerHTML=(ic?ic.outerHTML:'')+'<span></span>';ib.after(pl);on(pl,'click',()=>ib.click());const lb=document.createElement('button');lb.type='button';lb.id='world-loan';lb.className='world-prompt world-loan';lb.hidden=true;lb.innerHTML='<span>↩ Back to the stable</span><b class="world-loan-t" aria-label="time left">1:00</b>';pl.after(lb);on(lb,'click',()=>backToStall());}
     const tool=fn=>()=>{cancelWalk();closeCompactPanels();fn();};on($('#world-map'),'click',tool(()=>worldMap.open()));on($('#world-style'),'click',tool(()=>{designer=openDesigner(host,{horse:(mounted||companions.find(h=>h.root.visible)||companions[0])?.data||null,onSave(l,reverted){applyLook(l);tell(reverted?reverted+' is still locked, so you kept your last outfit. Earn Trotties in barn games and rides.':'Looking good! Your rider wears this on every horse.',5);},onClose(){designer=null;clearInput();view.focus({preventScroll:true});}});}));on($('#world-journal'),'click',tool(adventureUI.showQuests));on($('#world-barn'),'click',tool(adventureUI.showBarn));on($('#world-friends'),'click',tool(showFriends));on($('#world-interact'),'click',interact);
     on($('#world-race-start'),'click',startRoomRace);
@@ -2150,7 +2441,17 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
     on(fullButton,'click',async()=>{if(document.fullscreenElement===host){await document.exitFullscreen();}else if(host.classList.contains('world-fullscreen'))host.classList.remove('world-fullscreen');else{try{if(!host.requestFullscreen)throw Error();await host.requestFullscreen();}catch{host.classList.add('world-fullscreen');}}fullLabel();});on(document,'fullscreenchange',fullLabel);
     // On phones the world goes properly full screen as it opens (the tap that opened it still counts as a gesture); quietly skipped if refused.
     if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&host.requestFullscreen)host.requestFullscreen({navigationUI:'hide'}).then(fullLabel,()=>{});on(window,'keydown',event=>{if(event.key==='Escape'&&host.classList.contains('world-fullscreen')){host.classList.remove('world-fullscreen');fullLabel();}});
-    paintCounters();host.__world={npcs:()=>quests?.life?.()||[],callHorse:id=>callHorse(id),horses:()=>companions.map(h=>{let op=1;h.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material))op=Math.min(op,o.material.opacity);});return {id:h.data.id,vis:h.root.visible,arr:h.arriving?.gait||null,fade:h.arriving?.fade??null,op:+op.toFixed(2),d:+Math.hypot(h.root.position.x-position.x,h.root.position.z-position.z).toFixed(1)};}),tp:()=>TP.info(),tpSet:o=>TP._set(o),tpOpen:t=>TP.open(t),tpBuy:(id,f)=>TP.buy(id,f),tpDraw:(id,n)=>TP._draw(id,n),wb:()=>WB.info(),wc:()=>WC.info(),tt:()=>TT.info(),wd:()=>WD.info(),wn:()=>WN.info(),gt:()=>GT.info(),gtSet:o=>GT._set(o),gtTap:c=>({p:GT.prompt(c),r:GT.tap(c)}),wnSet:o=>WN._set(o),wnTap:c=>({p:WN.prompt(c),r:WN.tap(c)}),wnGo:(x,z)=>{position.x=x;position.z=z;},wdTap:c=>({p:WD.prompt(c),r:WD.tap(c)}),wdSet:o=>WD._set(o),ttKeeper:()=>TT.keeper(),ttSet:o=>TT._set(o),wcStar:()=>WC.starNow(),wcFox:()=>WC.foxSummon(),collections:()=>WB.open(),wa:()=>WA.info(),gust:()=>WA.gustNow(),moon:()=>moonPeg&&{state:moonPeg.state,t:moonPeg.t,vis:moonPeg.m.root.visible,p:moonPeg.m.root.position.toArray().map(v=>+v.toFixed(1))},state:()=>({area,mounted:mounted?.data.name,pos:{...position},horse:mounted?{...mounted.root.position,vis:mounted.root.visible,parent:mounted.root.parent?.type}:null,yaw,pitch}),market:(x,z,y,p)=>{if(caring)leaveCare();setArea("barn");moveTo(MARKET.x+x,MARKET.z+z);yaw=y;pitch=p;fillMarket();},barn:(x,z,y,p)=>{if(caring)leaveCare();setArea("barn");moveTo(x,z);yaw=y;pitch=p;},loanLeft:v=>{if(v!=null)loanLeft=v;return loanLeft;},enterMarket:()=>enterMarket(),dismount:()=>dismount(),backToStall:()=>backToStall(),interact:()=>interact(),companions:()=>companions.map(c=>c.data.name),testRide:id=>startTestRide(id??marketHorses[0]?.listing.id),vista:id=>openVista(LOOKOUTS.find(l=>l.id===id)),view:(x,z,y,p)=>{setArea("outdoor");moveTo(x,z);yaw=y;pitch=p;},heights:()=>({upY,climbing:!!upClimb,x:position.x,z:position.z,prompt:pillText,climbs:CLIMBS.map(c=>c.id)}),climb:id=>{const c=CLIMBS.find(c=>c.id===id);if(!c)return false;moveTo(c.x,c.z);if(!c.ground)upY=c.y;c.go();return true;},yawTo:(y,p)=>{yaw=y;if(p!=null)pitch=p;},upAt:(x,z,y)=>{moveTo(x,z);upClimb=null;upY=y;},surfs:()=>HT.surfaces.map(s=>({...s,block:undefined})),houseList:()=>houses?.list.map(l=>({i:l.h.i,door:l.door,yaw:l.h.yaw,x:l.h.x,z:l.h.z}))||[],inside:()=>houses?.inside()?.h.i??null,obsAt:(x,z,r)=>outdoorObstacles.filter(o=>blocked(x,z,r,0,[o])).map(o=>JSON.parse(JSON.stringify(o))),leaveBarn:()=>leaveBarn(),enterBarn:()=>enterBarn(),outdoorsGroup:outdoors,arenaDemo(rails=[]){if(!round)return null;const c=round.course,go=(x,z,o,t)=>{const ev=stepRound(round,{x,z,...o},t);if(ev)arenaEvent(ev);return ev;};go(ARENA.x+ARENA.gateU,ARENA.z+ARENA.startV-1,{},0);go(ARENA.x+ARENA.gateU,ARENA.z+ARENA.startV+1,{},performance.now()-30000);let last;for(const f of c.fences.slice(0,c.jumps)){if(!round)break;const o={air:true,speed:rails.includes(f.n)?f.need-1:9};go(f.x-f.dx*.5,f.z-f.dz*.5,o,0);last=go(f.x+f.dx*.5,f.z+f.dz*.5,o,performance.now());}return last?.result||null;},setHours(h){sky.preview.hours=h;},advance(steps=1,dt=1/30){for(let i=0;i<steps;i++){const t=performance.now();lastTime=t-dt*1000;frame(t);cancelAnimationFrame(raf);}},snap(){renderer.render(scene,camera);return renderer.domElement.toDataURL('image/jpeg',.7);},legends:legendsWorld,sky,actorObj:()=>mounted?mounted.root:avatar.root,mountCalled:()=>{const h=called;h.root.position.set(position.x+1.5,groundY(position.x+1.5,position.z),position.z);mount(h);return mounted?.data.id||null;},walkTo:(x,z)=>walkTo({x,z}),tap:(x,y)=>requestWalk(x,y),gfxInfo:()=>{renderer.info.autoReset=false;renderer.info.reset();renderer.render(scene,camera);const i=renderer.info.render;renderer.info.autoReset=true;return {calls:i.calls,tris:i.triangles,pretty};},rideParts(){if(!mounted)return null;const r=renderer.domElement.getBoundingClientRect(),h=mounted,sc=v=>{v.project(camera);return {x:Math.round(r.left+(v.x+1)/2*r.width),y:Math.round(r.top+(1-v.y)/2*r.height)};};const a=new T.Vector3();h.anchor.getWorldPosition(a);a.y+=.75*(h.scale||1);return {rider:sc(a),head:sc(h.head.localToWorld(new T.Vector3(0,-.25,.38))),whinnying:h.model.whinnying};},walking:()=>!!walkGoal,enterSky:()=>enterSky(),skyTo:(x,y,z)=>{if(skyRide){skyRide.x=x;skyRide.y=y;skyRide.z=z;}},skyRings:()=>skyWorld?.rings.map(r=>[r.x,r.y,r.z]),leaveSky:()=>leaveSky(),skyState:()=>skyRide&&{x:+skyRide.x.toFixed(1),y:+skyRide.y.toFixed(1),z:+skyRide.z.toFixed(1),ring:skyRide.ring,stars:skyRide.stars},camera,cam:()=>({x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)}),teleport:(x,z,y)=>{setArea('outdoor');moveTo(x,z);if(y!=null)yaw=y;},cave:CAVE,blocked:(x,z,r=.6)=>isBlocked(x,z,r),life:valleyLife,lift:()=>({on:skiLift.isOn(),chair:chair?{end:chair.end,p:+chair.ride.progress().toFixed(3),y:+chairY.toFixed(1)}:null,near:skiLift.near(position.x,position.z),L:skiLift.layout.L}),skiLift,boardLift,actor(){const a=mounted?mounted.root:avatar.root;return {y:+a.position.y.toFixed(2),g:+groundY(position.x,position.z).toFixed(2),x:+position.x.toFixed(1),z:+position.z.toFixed(1),yaw:+yaw.toFixed(2),area,climb:!!climb,phi:climbPhi};},race:()=>raceClimb(),probe(x,z){const rc=new T.Raycaster(new T.Vector3(x,400,z),new T.Vector3(0,-1,0));rc.camera=camera;const hits=rc.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.visible&&!h.object.isSprite).slice(0,3).map(h=>({y:+h.point.y.toFixed(2),n:h.object.name||h.object.parent?.name||h.object.geometry?.type}));return {g:+groundY(x,z).toFixed(2),hits};},moveTo,interact,outdoor:()=>setArea('outdoor'),barnDoor:()=>expansion.door,sliding:()=>!!slide,look:(y,p)=>{yaw=y;if(p!=null)pitch=p;},riding:()=>mounted?.data.id||null,saddleScreen:(dy=0)=>{if(!mounted)return null;mounted.anchor.getWorldPosition(_sp);_sp.y+=dy;_sp.project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(_sp.x+1)/2*r.width,y:r.top+(1-_sp.y)/2*r.height};},saddleHint:()=>!!saddleHint,autoJump:v=>{autoJump=!!v;},train:()=>{const d=(mounted||called)?.data;if(!d)return null;const h=horseRec(d);return {j:jumpingOf(d),train:h.train||null,qual:h.qual||null,left:TR.sessionsLeft(h,dayNumber()),strip:takeoff.visible?{x:+takeoff.position.x.toFixed(1),z:+takeoff.position.z.toFixed(1),depth:+takeoff.scale.z.toFixed(2),red:takeoff.material.color.getHexString()!=='ffa51f'}:null,msg:document.querySelector('#world-message')?.textContent||''};},trainSet:n=>{const d=(mounted||called).data,r=RanchUI.get();RanchUI.set({...r,herd:r.herd.map(x=>x.id===d.id?{...x,train:{jumping:n,day:-1,n:0}}:x)},{quiet:true});return jumpingOf(d);},enterClass:id=>enterClass(id),openTraining:()=>openTraining(),screenOf:(x,y,z)=>{_sp.set(x,y,z).project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(_sp.x+1)/2*r.width,y:r.top+(1-_sp.y)/2*r.height,front:_sp.z<1};},motion:()=>({speed:+moveSpeed.toFixed(2),gait:(mounted||called).model.gait,stick:!!stick,x:+position.x.toFixed(1),z:+position.z.toFixed(1)}),peerOnScreen(name){const p=[...peers.values()].find(q=>q.name===name&&q.group.visible);if(!p)return null;const r=renderer.domElement.getBoundingClientRect(),v=new T.Vector3(p.group.position.x,p.group.position.y+(p.mounted?1.6:1),p.group.position.z).project(camera);return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};},horseOnScreen(id){const h=companions.find(c=>c.data.id===id)||called,r=renderer.domElement.getBoundingClientRect(),v=new T.Vector3(h.root.position.x,h.root.position.y+1.9*h.scale,h.root.position.z).project(camera);return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height,id:h.data.id};}};markVisit(LOCATIONS[0]);startInStall();if(enterCare())startNote='';void network.loadProgress(adventure);{let pending=null;try{pending=JSON.parse(sessionStorage.getItem('trottville-join')||'null');sessionStorage.removeItem('trottville-join');}catch{}if(pending&&Date.now()-pending.at<120000)void joinRace(pending);else void network.resume();}updateAdventureHUD();if(intent){const [kind,id]=intent.split(':');if(kind==='game'){const g=BARN_GAMES.find(x=>x.id===id);if(g?.where==='outdoor')worldMap.open({x:g.x,z:g.z});else adventureUI.showGame(id);}else if(kind==='map')worldMap.open();else if(kind==='me')$('#world-style').click();else if(kind==='tackroom'){if(walkTo(TACK_SPOT)){doOnArrival=()=>talkToOtis();tell('Walking to Otis in the Tack Room.',3);}}else if(kind==='steeple')openSteeple();else if(kind==='barn')adventureUI.showBarn();}
+    paintCounters();host.__world={careView:()=>care,pasture:()=>pasture,runway:()=>runway,runTimer:()=>runTimer,voice:()=>voice,inView:()=>horseInView(called),called:()=>called,fps:()=>pasture?{count:pasture.count,active:pasture.active}:null,fogNow:()=>{const b=fogB||fogBits(adventure.fog);let n=0;for(let k=0;k<FOG_N*FOG_N;k++)if(fogHas(b,k))n++;return n;},trailInfo:()=>trail&&{name:trail.name,dots:trail.pts.length,i:trail.i,vis:trailMesh?.visible},fogReach(step=1){// v164: scripts/fog-radius-check.mjs. Walkable on foot (gates unlocked count as walkable), flood-filled from the barn doors;
+      // returns, per counted cloud cell, the distance from its centre to the nearest place you can stand.
+      const H=300,N=Math.round(2*H/step),ok=new Uint8Array(N*N),seen=new Uint8Array(N*N),idx=(x,z)=>Math.floor((z+H)/step)*N+Math.floor((x+H)/step);
+      const obs=outdoorObstacles.map(o=>o.pass&&o.height>=30&&o.rx<=9?{...o,pass:()=>true}:o);   // region gate rings: open once earned
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-H+(i+.5)*step,z=-H+(j+.5)*step;ok[j*N+i]=blocked(x,z,.4,0,obs)?0:1;}
+      const q=[idx(BARN_OUT.x,BARN_OUT.z)];seen[q[0]]=1;while(q.length){const k=q.pop(),i=k%N,j=(k/N)|0;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=N||b>=N)continue;const n=b*N+a;if(!seen[n]&&ok[n]){seen[n]=1;q.push(n);}}}
+      const C=fogCounted(),out=[];let reach=0;for(let k=0;k<N*N;k++)if(seen[k])reach++;
+      for(let k=0;k<C.length;k++){if(!C[k])continue;const c=fogCentre(k);let best=Infinity;const r=60;
+        for(let z=Math.max(-H,c.z-r);z<Math.min(H,c.z+r);z+=step)for(let x=Math.max(-H,c.x-r);x<Math.min(H,c.x+r);x+=step){const n=idx(x,z);if(seen[n]){const d=Math.hypot(-H+((n%N)+.5)*step-c.x,-H+(((n/N)|0)+.5)*step-c.z);if(d<best)best=d;}}
+        out.push([k,+best.toFixed(2)]);}
+      return {step,reach,cells:out};},npcs:()=>quests?.life?.()||[],callHorse:id=>callHorse(id),horses:()=>companions.map(h=>{let op=1;h.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material))op=Math.min(op,o.material.opacity);});return {id:h.data.id,vis:h.root.visible,arr:h.arriving?.gait||null,fade:h.arriving?.fade??null,op:+op.toFixed(2),d:+Math.hypot(h.root.position.x-position.x,h.root.position.z-position.z).toFixed(1)};}),tp:()=>TP.info(),tpSet:o=>TP._set(o),tpOpen:t=>TP.open(t),tpBuy:(id,f)=>TP.buy(id,f),tpDraw:(id,n)=>TP._draw(id,n),wb:()=>WB.info(),wc:()=>WC.info(),tt:()=>TT.info(),wd:()=>WD.info(),wn:()=>WN.info(),gt:()=>GT.info(),gtSet:o=>GT._set(o),gtTap:c=>({p:GT.prompt(c),r:GT.tap(c)}),wnSet:o=>WN._set(o),wnTap:c=>({p:WN.prompt(c),r:WN.tap(c)}),wnGo:(x,z)=>{position.x=x;position.z=z;},wdTap:c=>({p:WD.prompt(c),r:WD.tap(c)}),wdSet:o=>WD._set(o),ttKeeper:()=>TT.keeper(),ttSet:o=>TT._set(o),wcStar:()=>WC.starNow(),wcFox:()=>WC.foxSummon(),collections:()=>WB.open(),wa:()=>WA.info(),gust:()=>WA.gustNow(),moon:()=>moonPeg&&{state:moonPeg.state,t:moonPeg.t,vis:moonPeg.m.root.visible,p:moonPeg.m.root.position.toArray().map(v=>+v.toFixed(1))},state:()=>({area,mounted:mounted?.data.name,pos:{...position},horse:mounted?{...mounted.root.position,vis:mounted.root.visible,parent:mounted.root.parent?.type}:null,yaw,pitch}),market:(x,z,y,p)=>{if(caring)leaveCare();setArea("barn");moveTo(MARKET.x+x,MARKET.z+z);yaw=y;pitch=p;fillMarket();},barn:(x,z,y,p)=>{if(caring)leaveCare();setArea("barn");moveTo(x,z);yaw=y;pitch=p;},loanLeft:v=>{if(v!=null)loanLeft=v;return loanLeft;},enterMarket:()=>enterMarket(),dismount:()=>dismount(),backToStall:()=>backToStall(),interact:()=>interact(),companions:()=>companions.map(c=>c.data.name),testRide:id=>startTestRide(id??marketHorses[0]?.listing.id),vista:id=>openVista(LOOKOUTS.find(l=>l.id===id)),view:(x,z,y,p)=>{setArea("outdoor");moveTo(x,z);yaw=y;pitch=p;},heights:()=>({upY,climbing:!!upClimb,x:position.x,z:position.z,prompt:pillText,climbs:CLIMBS.map(c=>c.id)}),climb:id=>{const c=CLIMBS.find(c=>c.id===id);if(!c)return false;moveTo(c.x,c.z);if(!c.ground)upY=c.y;c.go();return true;},yawTo:(y,p)=>{yaw=y;if(p!=null)pitch=p;},upAt:(x,z,y)=>{moveTo(x,z);upClimb=null;upY=y;},surfs:()=>HT.surfaces.map(s=>({...s,block:undefined})),houseList:()=>houses?.list.map(l=>({i:l.h.i,door:l.door,yaw:l.h.yaw,x:l.h.x,z:l.h.z}))||[],inside:()=>houses?.inside()?.h.i??null,obsAt:(x,z,r)=>outdoorObstacles.filter(o=>blocked(x,z,r,0,[o])).map(o=>JSON.parse(JSON.stringify(o))),leaveBarn:()=>leaveBarn(),enterBarn:()=>enterBarn(),outdoorsGroup:outdoors,arenaDemo(rails=[]){if(!round)return null;const c=round.course,go=(x,z,o,t)=>{const ev=stepRound(round,{x,z,...o},t);if(ev)arenaEvent(ev);return ev;};go(ARENA.x+ARENA.gateU,ARENA.z+ARENA.startV-1,{},0);go(ARENA.x+ARENA.gateU,ARENA.z+ARENA.startV+1,{},performance.now()-30000);let last;for(const f of c.fences.slice(0,c.jumps)){if(!round)break;const o={air:true,speed:rails.includes(f.n)?f.need-1:9};go(f.x-f.dx*.5,f.z-f.dz*.5,o,0);last=go(f.x+f.dx*.5,f.z+f.dz*.5,o,performance.now());}return last?.result||null;},setHours(h){sky.preview.hours=h;},advance(steps=1,dt=1/30){for(let i=0;i<steps;i++){const t=performance.now();lastTime=t-dt*1000;frame(t);cancelAnimationFrame(raf);}},snap(){renderer.render(scene,camera);return renderer.domElement.toDataURL('image/jpeg',.7);},legends:legendsWorld,sky,actorObj:()=>mounted?mounted.root:avatar.root,mountCalled:()=>{const h=called;h.root.position.set(position.x+1.5,groundY(position.x+1.5,position.z),position.z);mount(h);return mounted?.data.id||null;},walkTo:(x,z)=>walkTo({x,z}),tap:(x,y)=>requestWalk(x,y),farCull:()=>({...FC.info(),...SF.info()}),renderMs:()=>{const a=[...RT].sort((x,y)=>x-y);return {n:a.length,median:+(a[a.length>>1]||0).toFixed(1),p90:+(a[Math.floor(a.length*.9)]||0).toFixed(1)};},warmInfo:()=>WARM.info(),warmTest:m=>WARM.test(m),progKeys:()=>renderer.info.programs.map(p=>p.name+'#'+p.cacheKey.slice(0,40).replace(/[#\n]/g,' ')+'#'+p.id),progInfo:()=>{const L=[];scene.traverseVisible(o=>{if(o.isLight)L.push(o.type+(o.castShadow?'*':''));});return {programs:renderer.info.programs.length,lights:L.join(','),textures:renderer.info.memory.textures,geos:renderer.info.memory.geometries};},gfxInfo:()=>{renderer.info.autoReset=false;renderer.info.reset();renderer.render(scene,camera);const i=renderer.info.render;renderer.info.autoReset=true;return {calls:i.calls,tris:i.triangles,pretty};},rideParts(){if(!mounted)return null;const r=renderer.domElement.getBoundingClientRect(),h=mounted,sc=v=>{v.project(camera);return {x:Math.round(r.left+(v.x+1)/2*r.width),y:Math.round(r.top+(1-v.y)/2*r.height)};};const a=new T.Vector3();h.anchor.getWorldPosition(a);a.y+=.75*(h.scale||1);return {rider:sc(a),head:sc(h.head.localToWorld(new T.Vector3(0,-.25,.38))),whinnying:h.model.whinnying};},walking:()=>!!walkGoal,enterSky:()=>enterSky(),skyTo:(x,y,z)=>{if(skyRide){skyRide.x=x;skyRide.y=y;skyRide.z=z;}},skyRings:()=>skyWorld?.rings.map(r=>[r.x,r.y,r.z]),leaveSky:()=>leaveSky(),skyState:()=>skyRide&&{x:+skyRide.x.toFixed(1),y:+skyRide.y.toFixed(1),z:+skyRide.z.toFixed(1),ring:skyRide.ring,stars:skyRide.stars},camera,cam:()=>({x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)}),teleport:(x,z,y)=>{setArea('outdoor');moveTo(x,z);if(y!=null)yaw=y;},cave:CAVE,blocked:(x,z,r=.6)=>isBlocked(x,z,r),life:valleyLife,lift:()=>({on:skiLift.isOn(),chair:chair?{end:chair.end,p:+chair.ride.progress().toFixed(3),y:+chairY.toFixed(1)}:null,near:skiLift.near(position.x,position.z),L:skiLift.layout.L}),skiLift,boardLift,actor(){const a=mounted?mounted.root:avatar.root;return {y:+a.position.y.toFixed(2),g:+groundY(position.x,position.z).toFixed(2),x:+position.x.toFixed(1),z:+position.z.toFixed(1),yaw:+yaw.toFixed(2),area,climb:!!climb,phi:climbPhi};},race:()=>raceClimb(),probe(x,z){const rc=new T.Raycaster(new T.Vector3(x,400,z),new T.Vector3(0,-1,0));rc.camera=camera;const hits=rc.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.visible&&!h.object.isSprite).slice(0,3).map(h=>({y:+h.point.y.toFixed(2),n:h.object.name||h.object.parent?.name||h.object.geometry?.type}));return {g:+groundY(x,z).toFixed(2),hits};},moveTo,interact,outdoor:()=>setArea('outdoor'),barnDoor:()=>expansion.door,sliding:()=>!!slide,look:(y,p)=>{yaw=y;if(p!=null)pitch=p;},riding:()=>mounted?.data.id||null,saddleScreen:(dy=0)=>{if(!mounted)return null;mounted.anchor.getWorldPosition(_sp);_sp.y+=dy;_sp.project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(_sp.x+1)/2*r.width,y:r.top+(1-_sp.y)/2*r.height};},saddleHint:()=>!!saddleHint,autoJump:v=>{autoJump=!!v;},train:()=>{const d=(mounted||called)?.data;if(!d)return null;const h=horseRec(d);return {j:jumpingOf(d),train:h.train||null,qual:h.qual||null,left:TR.sessionsLeft(h,dayNumber()),strip:takeoff.visible?{x:+takeoff.position.x.toFixed(1),z:+takeoff.position.z.toFixed(1),depth:+takeoff.scale.z.toFixed(2),red:takeoff.material.color.getHexString()!=='ffa51f'}:null,msg:document.querySelector('#world-message')?.textContent||''};},trainSet:n=>{const d=(mounted||called).data,r=RanchUI.get();RanchUI.set({...r,herd:r.herd.map(x=>x.id===d.id?{...x,train:{jumping:n,day:-1,n:0}}:x)},{quiet:true});return jumpingOf(d);},enterClass:id=>enterClass(id),openTraining:()=>openTraining(),laneDone:(hows=['clear','clear','clear'])=>finishSession(hows.map((how,i)=>({n:i+1,s:1,height:PRACTICE[i].height,h:PRACTICE[i].h,how}))),openEvents:()=>openEvents(),mapAt:(x,z)=>worldMap.open({x,z}),takeMeTo:g=>takeMeTo(g),chip:()=>({hidden:chip.hidden,text:chip.querySelector('.ev-chip-t').textContent,rect:chip.getBoundingClientRect().toJSON()}),posterScreen:()=>{const v=new T.Vector3();stallPoster.getWorldPosition(v);v.project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};},screenOf:(x,y,z)=>{_sp.set(x,y,z).project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(_sp.x+1)/2*r.width,y:r.top+(1-_sp.y)/2*r.height,front:_sp.z<1};},motion:()=>({speed:+moveSpeed.toFixed(2),gait:(mounted||called).model.gait,stick:!!stick,x:+position.x.toFixed(1),z:+position.z.toFixed(1)}),peerOnScreen(name){const p=[...peers.values()].find(q=>q.name===name&&q.group.visible);if(!p)return null;const r=renderer.domElement.getBoundingClientRect(),v=new T.Vector3(p.group.position.x,p.group.position.y+(p.mounted?1.6:1),p.group.position.z).project(camera);return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};},horseOnScreen(id){const h=companions.find(c=>c.data.id===id)||called,r=renderer.domElement.getBoundingClientRect(),v=new T.Vector3(h.root.position.x,h.root.position.y+1.9*h.scale,h.root.position.z).project(camera);return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height,id:h.data.id,wx:h.root.position.x,wz:h.root.position.z,s:h.root.scale.x};}};markVisit(LOCATIONS[0]);if(startAtHome()&&enterCare())startNote='';void network.loadProgress(adventure);{let pending=null;try{pending=JSON.parse(sessionStorage.getItem('trottville-join')||'null');sessionStorage.removeItem('trottville-join');}catch{}if(pending&&Date.now()-pending.at<120000)void joinRace(pending);else void network.resume();}updateAdventureHUD();if(intent){const [kind,id]=intent.split(':');if(kind==='game'){const g=BARN_GAMES.find(x=>x.id===id);if(g?.where==='outdoor')worldMap.open({x:g.x,z:g.z});else adventureUI.showGame(id);}else if(kind==='map')worldMap.open();else if(kind==='me')$('#world-style').click();else if(kind==='tackroom'){if(walkTo(TACK_SPOT)){doOnArrival=()=>talkToOtis();tell('Walking to Otis in the Tack Room.',3);}}else if(kind==='steeple')openSteeple();else if(kind==='barn')adventureUI.showBarn();}
   }
 
   // The wild lands: keep chunks loaded around you, move the sun (and its shadows) with you, tint the sky to
@@ -2159,6 +2460,83 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
   function updateWild(delta,now){chunks.update(position.x,position.z,false,altitude>.5?1:0);grass.update(position.x,position.z);
     if(now-wildCheck>500){wildCheck=now;const b=biomeAt(position.x,position.z);if(b!==wildBiome){if(b!=='valley'){if(!leftValley){leftValley=true;tell('You left the valley. The land goes on forever; the map always brings you home.',6);}else tell(BIOMES[b].name,3.5);}else tell('Back in the valley.',3);wildBiome=b;}}
     }
+  // v181 far culler (phone freeze fix): small groups whose box lies wholly beyond the fog are left out of each render
+  // (taken out of their parent's children only for the duration of renderer.render), so three.js skips their
+  // matrix updates, culling and shadows. Game logic, raycasts and visibility flags are untouched.
+  const RT=[];
+  const FC=(()=>{const info=new WeakMap(),_b=new T.Box3(),_s=new T.Sphere(),_v=new T.Vector3();let cands=[],culled=new Set(),ix=0,nextScan=0;
+    const tooBig=30,skyY=45,fogNear=()=>scene.fog?scene.fog.near:75;
+    function measure(o){_b.makeEmpty();try{_b.setFromObject(o);}catch{return null;}if(_b.isEmpty())return null;_b.getBoundingSphere(_s);o.updateWorldMatrix(true,false);_v.setFromMatrixPosition(o.matrixWorld);
+      return {r:_s.radius,off:_s.center.clone().sub(_v)};}
+    // scan in time slices (≤4 ms a frame) so measuring thousands of groups never blocks a frame; runs in the barn too
+    let scanStack=null,scanOut=null;
+    function scanSlice(budget){if(!scanStack){scanStack=[...scene.children];scanOut=[];}const t0=performance.now();
+      while(scanStack.length){if(performance.now()-t0>budget)return false;const c=scanStack.pop();if(c===camera||c.isLight||c.isSprite||c.isPoints)continue;
+        let m=info.get(c);if(m==null||m.kids!==c.children.length){m=measure(c);if(m)m.kids=c.children.length;info.set(c,m);}
+        if(!m)continue;if(m.r<=tooBig){c.updateWorldMatrix(true,false);_v.setFromMatrixPosition(c.matrixWorld).add(m.off);if(_v.y<skyY){scanOut.push(c);continue;}}for(const k of c.children)scanStack.push(k);}
+      const done=new Set(scanOut);cands=scanOut;culled=new Set([...culled].filter(o=>done.has(o)));scanStack=null;scanOut=null;return true;}
+    function prep(now){if(now<nextScan&&!scanStack)return;try{if(scanSlice(4))nextScan=now+4000;}catch(e){console.warn('far culler scan',e);scanStack=null;cands=[];nextScan=now+4000;}}
+    function step(now){prep(now);if(!cands.length)return;
+      const far=scene.fog?scene.fog.far:1e9,cam=camera.position,n=cands.length,k=Math.min(n,Math.max(60,Math.ceil(n/8)));
+      for(let i=0;i<k;i++){const o=cands[ix++%n];if(!o.parent){culled.delete(o);continue;}let m=info.get(o);if(!m)continue;
+        o.parent.updateWorldMatrix(true,false);_v.copy(o.position).applyMatrix4(o.parent.matrixWorld).add(m.off);
+        if(_v.distanceTo(cam)-m.r>Math.min(far+15,Math.max(fogNear()+15,70+50*m.r)))culled.add(o);else culled.delete(o);}}
+    function detach(){if(!culled.size)return null;const byP=new Map();for(const o of culled){const p=o.parent;if(!p)continue;if(!byP.has(p))byP.set(p,p.children);}
+      for(const [p,kids] of byP)p.children=kids.filter(c=>!culled.has(c));return byP;}
+    function restore(byP){if(byP)for(const [p,kids] of byP)p.children=kids;}
+    return {step,prep,detach,restore,clear(){if(culled.size)culled=new Set();},info:()=>{const cnt=o=>{let n=0;o.traverse(()=>n++);return n;};let cn=0,an=0;for(const o of culled)cn+=cnt(o);for(const o of cands)an+=cnt(o);let tot=0;scene.traverse(()=>tot++);return {cands:cands.length,culled:culled.size,candNodes:an,culledNodes:cn,tot};}};})();
+  // v181 static freeze: objects whose position/rotation/scale stay put stop recomputing their matrix every frame
+  // (matrixAutoUpdate=false). A slice is re-checked each frame; a frozen object that moves is refreshed at once and,
+  // if it moves again, handed back to three.js for good. Parents moving still carry frozen children (force flag).
+  const SF=(()=>{let nodes=[],ix=0,nextScan=0;const st=new WeakMap();
+    const DEVC=(()=>{try{return localStorage.getItem('trottville-dev-nocull')||'';}catch{return '';}})(),OFF=DEVC==='1';
+    // the scene root never moves: if it recomputed each frame it would force every descendant's world matrix too
+    if(!OFF){scene.matrixAutoUpdate=false;scene.updateMatrix();}
+    const same=(a,o)=>{const p=o.position,q=o.quaternion,z=o.scale;return a[0]===p.x&&a[1]===p.y&&a[2]===p.z&&a[3]===q.x&&a[4]===q.y&&a[5]===q.z&&a[6]===q.w&&a[7]===z.x&&a[8]===z.y&&a[9]===z.z;};
+    const key=o=>{const p=o.position,q=o.quaternion,z=o.scale;return [p.x,p.y,p.z,q.x,q.y,q.z,q.w,z.x,z.y,z.z];};
+    // A frozen object is watched: any write to its position/scale (accessors) or rotation/quaternion (change callbacks)
+    // thaws it on the spot, so it is never drawn stale. Thawed twice = it moves; leave it to three.js for good.
+    function hookVec(v,o){const val={x:v.x,y:v.y,z:v.z};for(const k of 'xyz')Object.defineProperty(v,k,{configurable:true,enumerable:true,get(){return val[k];},set(n){if(n!==val[k]){val[k]=n;thaw(o);}}});}
+    function unhookVec(v){const a=v.x,b=v.y,c=v.z;for(const k of 'xyz')delete v[k];v.x=a;v.y=b;v.z=c;}
+    function freeze(o,r){o.updateMatrix();o.matrixAutoUpdate=false;hookVec(o.position,o);hookVec(o.scale,o);
+      r.qcb=o.quaternion._onChangeCallback;r.ecb=o.rotation._onChangeCallback;o.quaternion._onChangeCallback=()=>{r.qcb();thaw(o);};o.rotation._onChangeCallback=()=>{r.ecb();thaw(o);};r.frozen=true;}
+    function thaw(o){const r=st.get(o);if(!r||!r.frozen)return;r.frozen=false;unhookVec(o.position);unhookVec(o.scale);o.quaternion._onChangeCallback=r.qcb;o.rotation._onChangeCallback=r.ecb;
+      o.matrixAutoUpdate=true;r.stable=0;r.k=key(o);if(++r.hits>=2)r.own=false;}
+    function step(now){if(now>=nextScan){nextScan=now+3000;nodes=[];scene.traverse(o=>{if(o!==scene&&!o.isBone&&o!==camera)nodes.push(o);});}
+      const n=nodes.length;if(!n)return;const k=Math.min(n,Math.max(400,Math.ceil(n/10)));
+      for(let i=0;i<k;i++){const o=nodes[ix++%n];let r=st.get(o);
+        if(!r){st.set(o,{k:key(o),stable:0,own:o.matrixAutoUpdate,hits:0,frozen:false});continue;}
+        if(!r.own||r.frozen)continue;
+        if(!o.matrixAutoUpdate){r.own=false;continue;}
+        if(same(r.k,o)){if(++r.stable>=3)freeze(o,r);}else{r.k=key(o);r.stable=0;}}}
+    return {off:OFF,dev:DEVC,step,info:()=>{let f=0;for(const o of nodes)if(st.get(o)?.frozen)f++;return {nodes:nodes.length,frozen:f};}};})();
+  // v181 barn-door warm-up: while you are in the barn, the outdoor shaders are compiled in the background
+  // (compileAsync, parallel) and the outdoor meshes/textures are uploaded a batch per frame into a tiny hidden target,
+  // so stepping out through the doors no longer stalls. Outdoors is made visible only inside this function's own
+  // synchronous code (no frame is drawn in between), with the barn hidden so the lights match the valley's.
+  const WARM=(()=>{const LAYER=30,BATCH=48;let stage=0,queue=null,qi=0,startAt=0,rt=null,groups=null,gi=0,pend=null;
+    function outdoorView(fn){const ov=outdoors.visible,iv=expansion.interior.visible,sv=sun.visible,hv=hemi.visible;outdoors.visible=true;expansion.interior.visible=false;sun.visible=hemi.visible=true;/* the stall view switches the sun off */try{return fn();}finally{outdoors.visible=ov;expansion.interior.visible=iv;sun.visible=sv;hemi.visible=hv;}}
+    function collect(){const seen=new Set(),out=[];outdoors.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||!o.material)return;const k=o.geometry?.id+'|'+(Array.isArray(o.material)?o.material.map(m=>m.id).join(','):o.material.id)+'|'+(o.isSkinnedMesh?1:0)+(o.isInstancedMesh?1:0);if(seen.has(k))return;seen.add(k);out.push(o);});return out;}
+    function batch(){const lights=[],list=queue.slice(qi,qi+BATCH);qi+=list.length;const fc=list.map(o=>o.frustumCulled);
+      const cl=camera.layers.mask;
+      outdoorView(()=>{scene.traverseVisible(o=>{if(o.isLight){o.layers.enable(LAYER);lights.push(o);}});
+        list.forEach(o=>{o.layers.enable(LAYER);o.frustumCulled=false;});camera.layers.set(LAYER);const sl=lights.filter(l=>l.castShadow&&l.shadow?.camera),sm=sl.map(l=>l.shadow.camera.layers.mask);sl.forEach(l=>l.shadow.camera.layers.set(LAYER));renderer.shadowMap.needsUpdate=true;
+        const prev=renderer.getRenderTarget();try{renderer.setRenderTarget(rt);renderer.render(scene,camera);}finally{renderer.setRenderTarget(prev);
+          camera.layers.mask=cl;sl.forEach((l,i)=>l.shadow.camera.layers.mask=sm[i]);renderer.shadowMap.needsUpdate=true;list.forEach((o,i)=>{o.layers.disable(LAYER);o.frustumCulled=fc[i];});lights.forEach(o=>o.layers.disable(LAYER));}});}
+    function step(now){if(stage>=3||area!=='barn'||document.hidden)return;
+      if(stage===0){if(!startAt){startAt=now+1500;return;}if(now<startAt)return;stage=1;
+        // compile every material twice, for the screen (sRGB) and for the glow pass's target (linear), a few groups per frame
+        rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType});groups=[];for(const c of scene.children){if(c===outdoors)groups.push(...outdoors.children);else groups.push(c);}gi=0;pend=[];return;}
+      if(stage===1){if(gi<groups.length){const t0=performance.now();
+          while(gi<groups.length&&performance.now()-t0<6){const g0=groups[gi++],g={traverse:f=>g0.traverse(f),traverseVisible(){}}/* materials only: lights come from the scene once (three.js would count a group's own lights twice) */;try{const prev=renderer.getRenderTarget();outdoorView(()=>{pend.push(renderer.compileAsync(g,camera,scene));renderer.setRenderTarget(rt);try{pend.push(renderer.compileAsync(g,camera,scene));}finally{renderer.setRenderTarget(prev);}});}catch(e){console.warn('warm compile',e);}}
+          if(gi>=groups.length)Promise.allSettled(pend).then(()=>{stage=2;pend=null;});}
+        return;}
+      if(!queue){queue=collect();qi=0;rt=rt||new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType});}
+      try{batch();}catch(e){console.warn('warm batch',e);qi=queue.length;}
+      if(qi>=queue.length){stage=3;rt.dispose();rt=null;queue=null;try{valleyLife.prebuild?.();}catch{}}}
+    function test(mode){const n0=renderer.info.programs.length;const L=[];outdoorView(()=>{scene.traverseVisible(o=>{if(o.isLight)L.push(o.type);});if(mode==='scene')renderer.compile(scene,camera);else for(const c of scene.children){const list=c===outdoors?outdoors.children:[c];for(const g0 of list)renderer.compile({traverse:f=>g0.traverse(f),traverseVisible(){}},camera,scene);}});return {made:renderer.info.programs.length-n0,lights:L.join(',')};}
+    return {step,test,info:()=>({stage,left:queue?queue.length-qi:0})};})();
+  {const _render=renderer.render.bind(renderer);renderer.render=(s,c)=>{if(s!==scene)return _render(s,c);const t0=performance.now(),back=FC.detach();try{return _render(s,c);}finally{FC.restore(back);RT.push(performance.now()-t0);if(RT.length>300)RT.shift();}};}
   function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const delta=Math.max(0,Math.min((now-lastTime)/1000,.05));lastTime=Math.max(lastTime,now);if(document.hidden)return;
     // v158: the sun's shadow map is redrawn every 2nd frame (every 3rd with Pretty effects off) instead of every frame.
     if(++shadowTick>=(pretty?2:3)){shadowTick=0;renderer.shadowMap.needsUpdate=true;}
@@ -2169,7 +2547,7 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
     // Speed builds up naturally: the thumbstick sets it by how far you drag, a tapped route by how far is left to go.
     let sx=horizontal,sz=forward,target=0;
     if(sx||sz)target=keys.has('shift')?(mounted?9:7.2):(mounted?5.2:3.25);
-    else if(stick&&!paused){const len=Math.hypot(stick.dx,stick.dy);if(len>14){const m=Math.min(1,(len-14)/96);sx=stick.dx/len;sz=-stick.dy/len;target=mounted?2.2+m*7.6:1.4+m*5.8;}}
+    else if((stick||coasting())&&!paused){const st=stick&&Math.hypot(stick.dx,stick.dy)>14?stick:coasting()?coast:stick;const len=Math.hypot(st.dx,st.dy);if(len>14){const m=Math.min(1,(len-14)/96);sx=st.dx/len;sz=-st.dy/len;target=mounted?2.2+m*7.6:1.4+m*5.8;}}
     if(skyRide){if(stick&&!paused){const len=Math.hypot(stick.dx,stick.dy);if(len>14){const m=Math.min(1,(len-14)/96);sx=stick.dx/len*m;sz=-stick.dy/len*m;}}skyStep(delta,now,sx,sz,paused);return;}
     else if(walkGoal){let left=walkPath.length?Math.hypot(walkPath[0].x-position.x,walkPath[0].z-position.z):0;for(let i=1;i<walkPath.length;i++)left+=Math.hypot(walkPath[i].x-walkPath[i-1].x,walkPath[i].z-walkPath[i-1].z);target=mounted?(left>18?9.4:left>7?5.4:2.6):(left>14?7.2:3.25);}
     if(!mounted&&target>3.2&&area==='outdoor'&&legendsWorld.hush?.(position.x,position.z))target=3.2;   // v139: tiptoe near a shy legend
@@ -2177,6 +2555,7 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
     if(target>0&&mounted)target*=WA.speedFactor(performance.now(),ride?.heading??mounted.root.rotation.y);
     if(target>0&&mounted&&!mounted.loaner)target*=G.trustSpeed(trustOf(mounted.data.id));   // v124: a trusting horse goes a touch faster
     if(target>0)moveSpeed=Math.max(moveSpeed,mounted?1.8:1.2);moveSpeed+=(target-moveSpeed)*(1-Math.exp(-delta*(target>moveSpeed?(mounted?1.5:2.6):4)));
+    calmHud(delta);trailTick(delta,now);
     const fast=moveSpeed>(mounted?7:4.4);let speed=moveSpeed*(area==='outdoor'?G.gripSpeed(sky.fx.speed,mounted&&ride?ride.shoes.grip:0):1),v=movementVector(sx,sz,yaw);
     // v150 (Yoshi: "horse running should be pretty fast"): free-roam gallop covers 40% more ground. Timed runs, rounds,
     // the steeplechase and the corn maze keep the old pace (race times, jump timing and saddle balance unchanged).
@@ -2248,7 +2627,7 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
     // so you rarely need two fingers to look. Holding the stick to one side keeps turning that way; running back toward the camera doesn't spin it.
     if(moving&&(stick||walkGoal)&&!pinchMid){const behind=actor.rotation.y-Math.PI,d=Math.atan2(Math.sin(behind-yaw),Math.cos(behind-yaw));if(Math.abs(d)<2.3)yaw+=d*Math.min(1,delta*(stick?.85:1.6))*Math.min(1,speed/2.5);}
     if(!paused)spreadHorses(delta);
-    companions.forEach((h,i)=>{if(h.arriving&&!paused)arrive(h,delta);const isRiding=h===mounted,isMoving=isRiding&&distance>.001,idle=!isRiding&&!h.arriving&&h.area==='outdoor'&&area==='outdoor'&&h.root.visible&&!paused;if(!idle){h.home=null;if(h.wander)h.wander.to=null;}const gait=h.arriving?h.arriving.gait:idle?idleHorse(h,delta):isMoving?(moveSpeed>7?'canter':moveSpeed>3.6?'trot':'walk'):'stand';if(h.model.gait!==gait)h.model.setGait(gait);let steerK=0;if(isRiding){const yw=h.root.rotation.y,py=h._py??yw;h._py=yw;const rate=Math.atan2(Math.sin(yw-py),Math.cos(yw-py))/Math.max(delta,1e-3);h._st=(h._st||0)+((Math.max(-1,Math.min(1,rate/1.6))*(isMoving?1:.5))-(h._st||0))*Math.min(1,delta*8);steerK=h._st;}else h._py=null;h.model.steer?.(steerK);if(h.root.visible){h.model.update(isRiding&&gait==='gallop'&&sprintK>1?delta*1.2:delta);h.tack.update(delta,{jumpT:h.model.jumpT,speed:{stand:0,walk:.2,trot:.4,canter:.7,gallop:1}[gait],steer:isRiding?steerK:0});}h.root.visible=h.area===area&&!(caring&&i===myIndex);h.name.visible=h.root.visible&&h!==mounted&&area!=='barn'&&h.arriving?.fade==null;h.name.position.set(h.root.position.x,h.root.position.y+4.5*h.scale,h.root.position.z);});
+    companions.forEach((h,i)=>{if(h.arriving&&!paused)arrive(h,delta);const isRiding=h===mounted;/* v168: one still frame (rubbing a fence, a slope step) no longer flips the gait to stand and back */h._still=isRiding&&distance<=.001?(h._still||0)+delta:0;const isMoving=isRiding&&h._still<.15,idle=!isRiding&&!h.arriving&&h.area==='outdoor'&&area==='outdoor'&&h.root.visible&&!paused;if(!idle){h.home=null;if(h.wander)h.wander.to=null;}const gait=h.arriving?h.arriving.gait:idle?idleHorse(h,delta):isMoving?riddenGait(h.model.gait,moveSpeed):'stand';if(h.model.gait!==gait)h.model.setGait(gait);let steerK=0;if(isRiding){const yw=h.root.rotation.y,py=h._py??yw;h._py=yw;const rate=Math.atan2(Math.sin(yw-py),Math.cos(yw-py))/Math.max(delta,1e-3);h._st=(h._st||0)+((Math.max(-1,Math.min(1,rate/1.6))*(isMoving?1:.5))-(h._st||0))*Math.min(1,delta*8);steerK=h._st;}else h._py=null;h.model.steer?.(steerK);if(h.root.visible){h.model.update(isRiding&&gait==='gallop'&&sprintK>1?delta*1.2:delta);h.tack.update(delta,{jumpT:h.model.jumpT,speed:{stand:0,walk:.2,trot:.4,canter:.7,gallop:1}[gait],steer:isRiding?steerK:0});}h.root.visible=h.area===area&&!(caring&&i===myIndex);h.name.visible=h.root.visible&&h!==mounted&&area!=='barn'&&h.arriving?.fade==null;/* round 3: name tag just over the head (was 4.5×scale, floated near rooftops) */h.name.position.set(h.root.position.x,h.root.position.y+2.7*h.scale+.5,h.root.position.z);});mountedSpeed=delta>0?distance/delta:0;worldExtras(delta,now);
     // v151: left alone on foot outdoors for 25 s, your rider sits down on the grass; any move gets her up.
     restFor=(moving||mounted||chair||area!=='outdoor'||talkK>.05)?0:restFor+delta;
     if(!mounted)avatar.update(delta,{pose:chair?'sit':moving?'walk':'stand',fast:fast&&moving,speed:moveSpeed,act:restFor>25?'grass':null});
@@ -2277,7 +2656,7 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
       const hits=(dir,len)=>{for(let d=1;d<len;d+=.8)if(groundHeight(cameraTarget.x+dir.x*d,cameraTarget.z+dir.z*d)+.5>cameraTarget.y+dir.y*d)return d;return 0;},look=p=>{const alt=followCameraPosition(cameraTarget,yaw,p,cameraDistance+(mounted?2:0));return cameraDirection.set(alt.x-cameraTarget.x,alt.y-cameraTarget.y,alt.z-cameraTarget.z).normalize();};
       let need=0;while(pitch+need<.8&&hits(look(pitch+need),safeDistance))need+=.06;cameraLift+=(need-cameraLift)*(1-Math.exp(-delta*5));look(pitch+cameraLift);const hit=hits(cameraDirection,safeDistance);if(hit)safeDistance=Math.max(1.8,hit-.4);}else cameraLift=0;camera.position.copy(cameraTarget).addScaledVector(cameraDirection,safeDistance);sightU.uSightA.value.copy(camera.position);sightU.uSightB.value.copy(cameraTarget);camera.position.y=Math.max(camera.position.y,(area==='barn'?0:groundHeight(camera.position.x,camera.position.z))+.65);camera.lookAt(cameraTarget);
     // Talking to someone: glide in to a close-up of their face (and back out when it ends); you turn to face them.
-    {const tv=area==='outdoor'&&quests?.isTalking()?quests.talkView([...companions.filter(h=>h.root.visible).map(h=>({x:h.root.position.x,z:h.root.position.z,r:1.6*h.scale})),].filter(o=>!mounted||Math.hypot(o.x-position.x,o.z-position.z)>.5),{x:position.x,z:position.z,y:groundY(position.x,position.z),mounted:!!mounted,scale:mounted?.scale||1}):null;if(tv){talkPos.copy(tv.pos);talkLook.copy(tv.look);if(!moving){const a=Math.atan2(tv.face.x-position.x,tv.face.z-position.z),d=Math.atan2(Math.sin(a-actor.rotation.y),Math.cos(a-actor.rotation.y));actor.rotation.y+=d*Math.min(1,delta*6);}}
+    {const tv=area==='outdoor'&&quests?.isTalking()?quests.talkView([...companions.filter(h=>h.root.visible).map(h=>({x:h.root.position.x,z:h.root.position.z,r:1.6*h.scale})),].filter(o=>!mounted||Math.hypot(o.x-position.x,o.z-position.z)>.5),{x:position.x,z:position.z,y:groundY(position.x,position.z),mounted:!!mounted,scale:mounted?.scale||1}):null;talkFace=tv?{x:tv.face.x,z:tv.face.z}:null;if(tv){talkPos.copy(tv.pos);talkLook.copy(tv.look);if(!moving){const a=Math.atan2(tv.face.x-position.x,tv.face.z-position.z),d=Math.atan2(Math.sin(a-actor.rotation.y),Math.cos(a-actor.rotation.y));actor.rotation.y+=d*Math.min(1,delta*6);}}
       talkK+=((tv?1:0)-talkK)*(reducedMotion?1:1-Math.exp(-delta*3.2));if(talkK<.002)talkK=0;
       if(talkK){const k=talkK*talkK*(3-2*talkK);_talkAt.copy(cameraTarget).lerp(talkLook,k);camera.position.lerp(talkPos,k);camera.lookAt(_talkAt);sightU.uSightA.value.copy(camera.position);sightU.uSightB.value.copy(_talkAt);}}
     // A lookout (treehouse, lighthouse lamp): the camera climbs up for the view; any movement brings it back down.
@@ -2290,7 +2669,10 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
         if(mounted&&position.x>HALL_X-1.4&&Math.abs(position.z-STORE.doorZ)<2.1&&performance.now()/1000-lastNoHorse>6){lastNoHorse=performance.now()/1000;tell(SHOPKEEPER.name+': '+NO_HORSES[Math.floor(lastNoHorse)%NO_HORSES.length],4);}}
       const skyNow=sky.update(delta,{x:position.x,y:area==='outdoor'?groundY(position.x,position.z):0,z:position.z,biome:wildBiome==='valley'?'meadow':wildBiome,tint:wildBiome==='valley'?null:BIOMES[wildBiome].sky,outdoors:area==='outdoor',forest:forestAt(position.x,position.z,wildBiome),falls:Math.hypot(position.x-SILVER_FALLS.x,position.z-SILVER_FALLS.z)});
       // People are unlit toon: give them the sky's light (full by day, moonlit blue at night; barn light inside).
-      {const L=Math.min(1,Math.max(.3,(hemi.intensity+sun.intensity*.5)/3.75));_pl.setRGB(1,1,1).lerp(hemi.color,(1-L)*.55).multiplyScalar(L);setPeopleLight(_pl);}cullPeople(camera,scene);farFields();skyNight=skyNow.night??0;glowK=area==='outdoor'?skyNow.glow||0:0;
+      {/* v178 ("NPCs seem kinda dark when I talk to them, while the horses are bright"): people are unlit toon, so this is all
+        the light they get. Full daylight is now 1.0 (was capped at .85; /3.15 not /3.75), the night floor .4 (was .3), and while you talk the
+        two of you get a lantern-like lift to at least .9 (talkK), since the lit horses also catch lantern and fill light. */
+        let L=Math.min(1,Math.max(.4,(hemi.intensity+sun.intensity*.5)/3.15));L+=(Math.max(L,.9)-L)*talkK;_pl.setRGB(1,1,1).lerp(hemi.color,(1-L)*.55).multiplyScalar(L);setPeopleLight(_pl);}cullPeople(camera,scene);farFields();skyNight=skyNow.night??0;glowK=area==='outdoor'?skyNow.glow||0:0;
       // v93: the barn's daylight and the stall's warm lights cross-fade over the camera glide (no jump in wall colour).
       {const goal=caring&&area==="barn"?1:0;if(careMix!==goal)careMix=reducedMotion?goal:Math.max(0,Math.min(1,careMix+Math.sign(goal-careMix)*delta/1.2));const e=careMix*careMix*(3-2*careMix);
        sun.intensity*=1-e;hemi.intensity*=1-e;sun.visible=hemi.visible=e<1;renderer.toneMappingExposure=1.38-.18*e;care?.lightMix(e);}snowU.uSnow.value=area==='outdoor'?skyNow.cover:0;
@@ -2310,12 +2692,12 @@ if(area==='barn'){if(nearDoor()){openDoors();return;}if(nearKeeper()){talkToHaze
         const r=Math.hypot(sx,sz)+(Math.hypot(ex,ez)-Math.hypot(sx,sz))*e,a=a0+da*e;camera.position.set(T0.x+Math.sin(a)*r,careBlend.pos.y+(_cbP.y-careBlend.pos.y)*e,T0.z+Math.cos(a)*r);/* v99: the swing stays inside the barn's back wall */if(area==='barn')camera.position.x=Math.max(camera.position.x,-18.7);}
       _cbL.lerpVectors(careBlend.look,cameraTarget,e);camera.lookAt(_cbL);const f=careBlend.fov+(58-careBlend.fov)*e;if(Math.abs(camera.fov-f)>.01){camera.fov=f;camera.updateProjectionMatrix();}
       sightU.uSightA.value.copy(camera.position);sightU.uSightB.value.copy(_cbL);if(t>=1)careBlend=null;}
-    if((!paused||morph?.phase==='fade')&&(!renderer.simpleGraphics||now-lastRender>=100)){flareStep(now,delta);WA.step(now,delta);WB.step(performance.now(),delta);WC.step(performance.now(),delta);TT.step(performance.now());WD.step(performance.now(),delta);WN.step(performance.now());GT.step(performance.now());windU.uWind.value=WATER_TIME.value=now/1000;WATER_NIGHT.value=skyNight;gfxWatch(now);if(glow&&(pretty||glowK>.02)){try{glow.render(scene,camera,{night:area==='outdoor'?skyNight:0,moon:glowK});}catch(err){console.warn('night glow off',err);glow=null;renderer.setRenderTarget(null);renderer.render(scene,camera);}}else renderer.render(scene,camera);lastRender=now;}
+    if((!paused||morph?.phase==='fade')&&(!renderer.simpleGraphics||now-lastRender>=100)){flareStep(now,delta);WA.step(now,delta);WB.step(performance.now(),delta);WC.step(performance.now(),delta);TT.step(performance.now());WD.step(performance.now(),delta);WN.step(performance.now());GT.step(performance.now());windU.uWind.value=WATER_TIME.value=now/1000;WATER_NIGHT.value=skyNight;gfxWatch(now);if(!SF.off){WARM.step(now);if(SF.dev!=='sf')SF.step(now);if(area==='outdoor'&&!skyRide&&SF.dev!=='fc')FC.step(now);else{FC.clear();if(area==='barn'&&SF.dev!=='fc'&&WARM.info().stage>=3)FC.prep(now);}}if(glow&&(pretty||glowK>.02)){try{glow.render(scene,camera,{night:area==='outdoor'?skyNight:0,moon:glowK});}catch(err){console.warn('night glow off',err);glow=null;renderer.setRenderTarget(null);renderer.render(scene,camera);}}else renderer.render(scene,camera);lastRender=now;}
     if(now-lastHUD>180){lastHUD=now;updateHUD();updateAdventureHUD();if(now>messageUntil)$('#world-message').classList.add('quiet');}
   }
   installAdventure();updateHUD();if(!caring)tell(startNote?startNote+' Drag to steer · two fingers to look.':'Tap to go · Press and drag to steer · Two fingers to look.',startNote?8:5);frame(performance.now());
   // ready: the first frame has been drawn (drawing it compiles every visible shader), so the shell can drop its
   // cover onto a finished picture. Two animation frames = frame() has rendered at least once.
   const ready=new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  return {ready,dispose(){disposed=true;hoofLoop(null);ambStop();resetPeopleLight();for(const m of farmEquids)m.dispose?.();window.removeEventListener('ranch:testride',onTestRide);for(const h of marketHorses)h.model.dispose?.();try{glow?.dispose();}catch{}try{care?.dispose();}catch{}lanterns.dispose();quests?.dispose();hud?.dispose();corn.dispose();skiLift.dispose();legendsWorld.dispose();valleyLife.dispose();worldAPI.open=false;if(window.TrottWorld===worldAPI)window.TrottWorld=null;window.TrottActivity='roaming';if(document.fullscreenElement===host)document.exitFullscreen?.().catch(()=>{});sky.dispose();homeStall.dispose();expansion.disposeBarn?.();expansion.lands?.dispose();skyWorld?.dispose();keeper.dispose?.();mannequins.forEach(m=>m.dispose?.());try{audio?.close();}catch{}document.body.classList.remove('has-world-fullscreen');if(document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});cancelAnimationFrame(raf);observer.disconnect();adventureUI?.dispose();network?.dispose();listeners.forEach(remove=>remove());chunks.dispose();stations.dispose();cloudstep.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}};
+  return {ready,dispose(){disposed=true;voice?.dispose();pasture?.dispose();runway?.dispose();hoofLoop(null);ambStop();resetPeopleLight();for(const m of farmEquids)m.dispose?.();window.removeEventListener('ranch:testride',onTestRide);for(const h of marketHorses)h.model.dispose?.();try{glow?.dispose();}catch{}try{care?.dispose();}catch{}lanterns.dispose();quests?.dispose();hud?.dispose();corn.dispose();skiLift.dispose();legendsWorld.dispose();valleyLife.dispose();worldAPI.open=false;if(window.TrottWorld===worldAPI)window.TrottWorld=null;window.TrottActivity='roaming';if(document.fullscreenElement===host)document.exitFullscreen?.().catch(()=>{});sky.dispose();homeStall.dispose();expansion.disposeBarn?.();expansion.lands?.dispose();skyWorld?.dispose();keeper.dispose?.();mannequins.forEach(m=>m.dispose?.());try{audio?.close();}catch{}document.body.classList.remove('has-world-fullscreen');if(document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});cancelAnimationFrame(raf);observer.disconnect();adventureUI?.dispose();network?.dispose();listeners.forEach(remove=>remove());chunks.dispose();stations.dispose();cloudstep.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}};
 }

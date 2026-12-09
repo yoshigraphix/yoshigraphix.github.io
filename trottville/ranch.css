@@ -390,3 +390,7 @@ body.rn-adopt #main{padding:0!important;max-width:none!important}
 body.acct-page :is(.mobile-nav,.sidebar,.page-footer){display:none!important}
 body.acct-page .app-shell{margin-left:0!important}
 .acct-back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:4px 0 8px;border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font:600 15px/1 system-ui,sans-serif;text-decoration:none}
+/* Overnight 2026-12-09: stats out of 10 (Jumping, Speed, Energy, Luck, Prestige). */
+.rn-st-energy{background:linear-gradient(90deg,#7cc46a,#3f9a4c)}.rn-st-luck{background:linear-gradient(90deg,#6cc3d9,#3a8fbf)}
+.rn-st-prestige{background:linear-gradient(90deg,#f39bb4,#e05f86)}.rn-stat b small{font-weight:600;opacity:.6;font-size:.8em}
+.rn-breed-card button small{display:block;font-size:11px;opacity:.7;font-weight:500}

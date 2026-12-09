@@ -53,7 +53,7 @@ let homeHorse=null,homeHorseLoading=null,suggestMod=null,worldIntent=null;
 // import waterfall) and start the import before the ranch loads and the page draws.
 const HOME_3D=['vendor/three-0.180.0/three.core.js','vendor/three-0.180.0/three.module.js','horse-sculpt.js','stall-decor.mjs','stall-scene.js','character-looks.mjs','stall-ui.js','home-horse.js'];
 let homeHorseMod=null;
-const loadHomeHorse=()=>homeHorseMod||=import('./home-horse.js?v=162').catch(err=>{homeHorseMod=null;throw err;});
+const loadHomeHorse=()=>homeHorseMod||=import('./home-horse.js?v=181').catch(err=>{homeHorseMod=null;throw err;});
 if(/^#?(home|world.*)?$/.test(location.hash)){for(const href of [...HOME_3D,...(/^#?home$/.test(location.hash)?[]:['world.js'])]){if(document.querySelector(`link[href="${href}"]`))continue;const l=document.createElement('link');l.rel='modulepreload';l.href=href;document.head.append(l);}loadHomeHorse().catch(()=>{});}
 const HOME_CARE={pet:'bond',feed:'feed',groom:'groom'};
 // 2026-11-15 playtest: an unwell horse showed nothing at home. A red pill opens the vet (data-ranch="vet" is handled by ranch-ui).
@@ -103,13 +103,19 @@ function openStoreMenu(){$('.h3-sheet')?.remove();const d=document.createElement
   document.addEventListener('keydown',esc2);document.body.append(d);d.querySelector('.h3-x').focus();}
 document.addEventListener('click',e=>{const t=e.target.closest('.h3-today');if(!t){const p=$('#h3-today-panel');if(p&&!p.hidden&&!e.target.closest('.h3-today-panel')){p.hidden=true;$('.h3-today')?.setAttribute('aria-expanded','false');}return;}const p=$('#h3-today-panel'),on=p.hidden;p.hidden=!on;t.setAttribute('aria-expanded',on);});
 function homeSuggest(){const box=$('#home-next');if(!box)return;
-  if(!suggestMod){import('./home-suggestions.mjs?v=162').then(m=>{suggestMod=m;homeSuggest();}).catch(()=>{});return;}
+  if(!suggestMod){import('./home-suggestions.mjs?v=181').then(m=>{suggestMod=m;homeSuggest();}).catch(()=>{});return;}
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},key='horselandia-adventure-v1:'+(Cloud?.active?Cloud.user.id:'guest');
   const w=read('trottville-wallet-v1'),wallet={coins:200,stars:0,owned:['stablehand','meadow','trail','hoodie'],...(w||{})},adv=read(key)||{},trust={willow:68,atlas:81,sunny:54,...(read(key+':trust')||{})};
   const h=horse(selected),left=ranchMode()?['pet','feed','groom'].filter(k=>!TR.get().careDay[`${TR.R.dayNo()}:${h.id}:coin:${k}`]).map(k=>HOME_CARE[k]):['bond','feed','groom'].filter(a=>!cared(h.id,a));
   const list=suggestMod.suggestions({wallet,visited:(adv.visited||[]).length,trust,horses:state.horses.map(x=>({id:x.id,name:x.name})),careLeft:[{name:h.name,actions:left}],dayIndex:Math.floor(Date.now()/864e5),...ranchFacts()});
   const pill=$('.h3-today b');if(pill){pill.textContent=list.length?String(list.length):'✓';$('.h3-today').classList.toggle('urgent',list.some(x=>x.id==='vet'||x.id==='food'));}
-  box.innerHTML=list.length?`<h2>Things to do</h2><div class="home-next-list">${list.map(x=>`<article class="home-next-card"><span class="home-next-icon" aria-hidden="true">${x.icon}</span><div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div><button type="button" data-home-go="${x.go}">${esc(x.label)}</button></article>`).join('')}</div>`:'';}
+  box.innerHTML=list.length?`<h2>Things to do</h2><div class="home-next-list">${list.map(x=>`<article class="home-next-card"><span class="home-next-icon" aria-hidden="true">${x.icon}</span><div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div><button type="button" data-home-go="${x.go}">${esc(x.label)}</button></article>`).join('')}</div>`:'';
+  paintTour();}
+// Polish sprint step 2: the first-10-minutes tour's home steps (feed, brush, Go out) in the Next chip (tour-home.js).
+let tourMod=null;
+function paintTour(){let on=false;try{on=localStorage.getItem('trottville-tour')==='on';}catch{}const host=$('.hero-live');if(!on||!host||route!=='home')return;
+  const facts=()=>{const h=horse(selected);if(!h)return {};const done=k=>ranchMode()?!!TR.get().careDay[`${TR.R.dayNo()}:${h.id}:coin:${k}`]:cared(h.id,HOME_CARE[k]);return {horse:h.name,fed:done('feed'),groomed:done('groom'),live:ranchMode()?TR.horse(h.id):null};};
+  if(tourMod){tourMod.paintHomeTour(host,facts);return;}import('./tour-home.js?v=181').then(m=>{tourMod=m;paintTour();}).catch(()=>{});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-home-care],[data-home-horse],[data-home-go]');if(!b)return;
   if(b.dataset.homeCare){homeHorse?homeHorse.play(b.dataset.homeCare):homeCare(b.dataset.homeCare,horse(selected));return;}
   if(b.dataset.homeHorse){if(b.dataset.homeHorse===selected&&document.body.classList.contains('home-3d')){const g=b.closest('.hero-horses');g.classList.toggle('open');b.setAttribute('aria-expanded',g.classList.contains('open'));return;}selected=b.dataset.homeHorse;render();return;}
@@ -122,7 +128,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-home-care]
 // for now, so it stays off while a cloud account is signed in (that stable's three horses are server-checked).
 let TR=null;
 const ranchMode=()=>!!TR&&(!Cloud?.active||!!window.TrottAccountRanch?.on);
-const ranchReady=import('./ranch-ui.js?v=162').then(m=>{TR=m;}).catch(()=>{});
+const ranchReady=import('./ranch-ui.js?v=181').then(m=>{TR=m;}).catch(()=>{});
 function applyRanch(){if(!ranchMode())return false;const r=TR.get();if(!r?.herd.length)return false;state.horses=r.herd;if(!r.herd.some(h=>h.id===selected))selected=(r.herd.find(h=>h.free)||r.herd[0]).id;return true;}
 const needsStarter=()=>ranchMode()&&!TR.get()?.herd.length;
 // Every horse picture is the same sculpted horse as the world (ranch-ui portrait); photos only if that can't load.

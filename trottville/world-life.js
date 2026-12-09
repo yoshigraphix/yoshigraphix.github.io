@@ -1,9 +1,9 @@
 // Valley life in 3D (rules in world-life.mjs): grazing herds, trail riders, practice gallops and the noon Derby at
 // Clover Racecourse. Horses are built lazily when you come near a group and are only animated within ~95 m.
-import {makeSculptedHorse} from './horse-sculpt.js?v=162';
-import {addTackAndRider} from './rider-sculpt.js?v=162';
-import {lookFromSeed} from './character-looks.mjs?v=162';
-import * as V from './world-life.mjs?v=162';
+import {makeSculptedHorse} from './horse-sculpt.js?v=181';
+import {addTackAndRider} from './rider-sculpt.js?v=181';
+import {lookFromSeed} from './character-looks.mjs?v=181';
+import * as V from './world-life.mjs?v=181';
 
 // v158 lag fix: each sculpted horse is ~20 draws. Herds show within 115 m (was 170) and only horses within 28 m cast shadows.
 const BUILD_R=150,ANIM_R=95,SHOW_R=115,SHADOW_R=28,INK_R=30;   // past INK_R the black outline is dropped (half the draws)
@@ -44,11 +44,17 @@ export function createValleyLife({T,scene,groundY,route,simple=false,tell=()=>{}
 
   // ---- Trail riders + practice gallops on the racecourse ----
   const trails=V.TRAILS.map(pts=>({pts,legs:null,building:false}));
-  async function legsOf(tr){// route each leg round obstacles once (spread over frames by the caller)
-    if(tr.legs||tr.building)return;tr.building=true;const legs=[];
-    for(let i=0;i<tr.pts.length;i++){const a=tr.pts[i],b=tr.pts[(i+1)%tr.pts.length];let r=null;try{r=route(a,b);}catch{}legs.push(r&&r.length?[a,...r]:[a,b]);await new Promise(q=>requestAnimationFrame(q));}
-    const path=legs.flat();let L=0;const cum=[0];for(let i=0;i<path.length;i++){const p=path[i],q=path[(i+1)%path.length];L+=Math.hypot(q.x-p.x,q.z-p.z);cum.push(L);}
-    tr.legs={path,cum,L};}
+  // v181: trail routes are fixed, so they are planned one leg at a time across ALL trails (never two A* searches in
+  // one frame), can start while the player is still in the barn (prebuild), and are kept on the device afterwards.
+  const TRAIL_KEY='trottville-trail-routes-v1';let saved={};try{saved=JSON.parse(localStorage.getItem(TRAIL_KEY)||'{}')||{};}catch{saved={};}
+  let lock=Promise.resolve();
+  function finish(tr,path){let L=0;const cum=[0];for(let i=0;i<path.length;i++){const p=path[i],q=path[(i+1)%path.length];L+=Math.hypot(q.x-p.x,q.z-p.z);cum.push(L);}tr.legs={path,cum,L};}
+  function legsOf(tr){if(tr.legs||tr.building)return;const key=JSON.stringify(tr.pts);
+    const hit=saved[key];if(Array.isArray(hit)&&hit.length>1){finish(tr,hit.map(([x,z])=>({x,z})));return;}
+    tr.building=true;lock=lock.then(async()=>{const legs=[];
+      for(let i=0;i<tr.pts.length;i++){await new Promise(q=>requestAnimationFrame(q));const a=tr.pts[i],b=tr.pts[(i+1)%tr.pts.length];let r=null;try{r=route(a,b);}catch{}legs.push(r&&r.length?[a,...r]:[a,b]);}
+      const path=legs.flat();finish(tr,path);
+      try{saved[key]=path.map(p=>[+p.x.toFixed(2),+p.z.toFixed(2)]);localStorage.setItem(TRAIL_KEY,JSON.stringify(saved));}catch{}}).catch(()=>{});}
   function along(tr,d){const {path,cum,L}=tr.legs;d=((d%L)+L)%L;let i=0;while(cum[i+1]<d)i++;const p=path[i],q=path[(i+1)%path.length],f=(d-cum[i])/((cum[i+1]-cum[i])||1);
     return {x:p.x+(q.x-p.x)*f,z:p.z+(q.z-p.z)*f,yaw:Math.atan2(q.x-p.x,q.z-p.z)};}
   const riders=V.RIDERS.map((r,i)=>({...r,i,e:null,d:null,away:0}));
@@ -106,7 +112,7 @@ export function createValleyLife({T,scene,groundY,route,simple=false,tell=()=>{}
     if(e.tack)e.tack.character?.setGear?.({poncho:raining});
     if(e.tack)e.tack.update(dt,{jumpT:e.model.jumpT,speed:{stand:0,walk:.2,trot:.4,canter:.7,gallop:1}[e.gait]||0});}
 
-  return {update,
+  return {prebuild(){trails.forEach(legsOf);},update,
     get count(){return all.length;},
     debug:{pastures,riders,practice,get derby(){return derby;},all},
     dispose(){group.removeFromParent();all.forEach(e=>{e.tack?.dispose?.();e.model.dispose?.();});}};

@@ -1,6 +1,6 @@
-import {blendHeight,roadX,roadZ} from './world-wild.mjs?v=162';
-import {R,HALF,SQUARE,REGIONS,regionAt} from './world-regions.mjs?v=162';
-import {cloudstepHeight,CLOUDSTEP,START,STREAM} from './world-cloudstep.mjs?v=162';
+import {blendHeight,roadX,roadZ} from './world-wild.mjs?v=181';
+import {R,HALF,SQUARE,REGIONS,regionAt} from './world-regions.mjs?v=181';
+import {cloudstepHeight,CLOUDSTEP,START,STREAM} from './world-cloudstep.mjs?v=181';
 const places=[
 ['stable','The Stables',-13,2,'barn','⌂','Step into the barn for six hands-on care games.'],
 ['gate','Meadow Gate',13,15,'gate','✦','The first golden marker on the Meadow Loop.'],
@@ -146,13 +146,17 @@ function baseHeight(x,z){return blendHeight(valleyHeight(x,z)+mountainLift(x,z),
 export function terrainHeight(x,z){return cloudstepHeight(x,z,baseHeight(x,z)-riverCarve(x,z));}
 // The pond the Cloudstep stream runs into: its water sits just below the lowest ground round its rim.
 export const POND=(()=>{const q=STREAM.pond;let low=Infinity;for(let i=0;i<24;i++){const a=i/24*Math.PI*2;low=Math.min(low,terrainHeight(q.x+Math.cos(a)*(q.r+1),q.z+Math.sin(a)*(q.r+1)));}return {...q,y:low-.25};})();
-export function freshAdventure(){return {version:1,visited:[],games:{},daily:{},supplies:{apples:0,carrots:0,flowers:0},mountainFalls:0,summit:false,bestLap:null,bestClimb:null,regions:['c'],grotto:0,fog:''};}
+export function freshAdventure(){return {version:1,visited:[],games:{},daily:{},supplies:{apples:0,carrots:0,flowers:0},mountainFalls:0,summit:false,bestLap:null,bestClimb:null,regions:['c'],grotto:0,fog:'',fogV:2,mapPrize:{}};}
 export function normalizeAdventure(raw){const p=freshAdventure();if(!raw||typeof raw!=='object')return p;p.visited=[...new Set((Array.isArray(raw.visited)?raw.visited:[]).filter(id=>LOCATIONS.some(l=>l.id===id)))];for(const g of BARN_GAMES)p.games[g.id]=Math.min(999,Math.max(0,Number(raw.games?.[g.id])||0));p.daily=raw.daily&&typeof raw.daily==='object'?raw.daily:{};p.supplies=Object.fromEntries(['apples','carrots','flowers'].map(k=>[k,Math.min(999,Math.max(0,Number(raw.supplies?.[k])||0))]));p.mountainFalls=Math.max(0,Number(raw.mountainFalls)||0);p.summit=raw.summit===true;p.bestLap=Number(raw.bestLap)>0?Number(raw.bestLap):null;p.bestClimb=Number(raw.bestClimb)>0?Number(raw.bestClimb):null;
   // Map clouds (2026-11-12): regions you have ridden into. Older saves count every region holding a place you found.
   p.regions=[...new Set(['c',...(Array.isArray(raw.regions)?raw.regions:[]),...p.visited.map(id=>{const l=LOCATIONS.find(q=>q.id===id);return regionAt(l.x,l.z).id;})])].filter(id=>REGIONS.some(r=>r.id===id));p.grotto=raw.grotto?1:0;
   // Map fog (2026-11-13): the 10 m cells you have actually been in. Saves from before it start from the stable yard,
   // the Home Trail and every place you have already found.
-  {let b=fogBits(raw.fog);if(typeof raw.fog!=='string'||!raw.fog){for(const id of ['stable','home',...p.visited]){const l=LOCATIONS.find(q=>q.id===id);if(l)fogMark(b,l.x,l.z);}}p.fog=fogString(b);}
+  {let b=fogBits(raw.fog);if(typeof raw.fog!=='string'||!raw.fog){for(const id of ['stable','home',...p.visited]){const l=LOCATIONS.find(q=>q.id===id);if(l)fogMarkR(b,l.x,l.z,FOG_R);}}
+    // v164: before it, the map painted a ~38 m hole round each 10 m cell you'd been in; keep those holes as cells.
+    else if(raw.fogV!==2){const old=fogBits(raw.fog);for(let k=0;k<FOG_N*FOG_N;k++)if(fogHas(old,k)){const c=fogCentre(k);fogMarkR(b,c.x,c.z,30);}}
+    p.fog=fogString(b);p.fogV=2;}
+  p.mapPrize={};if(raw.mapPrize&&typeof raw.mapPrize==='object')for(const r of REGIONS){const v=Math.floor(Number(raw.mapPrize[r.id])||0);if(v>0)p.mapPrize[r.id]=Math.min(MAP_PRIZES.length,v);}
   return p;}
 // Fog bitset: 60×60 cells of 10 m over the nine regions (±300), base64 in the save (600 characters).
 export const FOG_CELL=10,FOG_N=60,FOG_BYTES=FOG_N*FOG_N/8;
@@ -161,5 +165,24 @@ export function fogString(b){let r='';for(let i=0;i<b.length;i++)r+=String.fromC
 export function fogCell(x,z){const i=Math.floor((x+HALF)/FOG_CELL),j=Math.floor((z+HALF)/FOG_CELL);return i<0||j<0||i>=FOG_N||j>=FOG_N?-1:j*FOG_N+i;}
 export const fogHas=(b,k)=>!!(b[k>>3]&(1<<(k&7)));
 export function fogMark(b,x,z){const k=fogCell(x,z);if(k<0||fogHas(b,k))return false;b[k>>3]|=1<<(k&7);return true;}
+// v164 (note #51, Yoshi 2026-11-20): only riding with your own finger clears clouds, a small circle round you.
+// FOG_R is the smallest radius that still lets EVERY counted cloud be cleared from somewhere you can stand (river
+// middles, lake middles, cliffs, buildings): scripts/fog-radius-check.mjs measures it in the real world and fails if
+// any counted cell is further than FOG_R from walkable ground. Open sea doesn't count.
+export const FOG_R=15;
+// The island's coast (1 = the shoreline), shared with the map painter. Cells whose centre is past .965 are sea.
+export const coastR=(x,z)=>{const u=x/(HALF-8),v=z/(HALF-8),a=Math.atan2(v,u);return Math.pow(u**4+v**4,.25)+.03*Math.sin(5*a)+.02*Math.sin(9*a+1)+.015*Math.sin(13*a+2);};
+export const fogCentre=k=>({x:(k%FOG_N+.5)*FOG_CELL-HALF,z:(((k/FOG_N)|0)+.5)*FOG_CELL-HALF});
+let COUNTED=null;
+export function fogCounted(){if(COUNTED)return COUNTED;COUNTED=new Uint8Array(FOG_N*FOG_N);for(let k=0;k<COUNTED.length;k++){const c=fogCentre(k);COUNTED[k]=coastR(c.x,c.z)<.965?1:0;}return COUNTED;}
+// Marks every cell whose centre is within r of (x,z); returns how many were new.
+export function fogMarkR(b,x,z,r=FOG_R){let n=0;const i0=Math.floor((x-r+HALF)/FOG_CELL),i1=Math.floor((x+r+HALF)/FOG_CELL),j0=Math.floor((z-r+HALF)/FOG_CELL),j1=Math.floor((z+r+HALF)/FOG_CELL);
+  for(let j=Math.max(0,j0);j<=Math.min(FOG_N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(FOG_N-1,i1);i++){const k=j*FOG_N+i,c=fogCentre(k);if(Math.hypot(c.x-x,c.z-z)>r||fogHas(b,k))continue;b[k>>3]|=1<<(k&7);n++;}return n;}
+// How much is uncovered: the whole island and each of the nine regions (counted cells only).
+export function fogStats(b){const C=fogCounted(),reg={};let have=0,total=0;for(const r of REGIONS)reg[r.id]={have:0,total:0};
+  for(let k=0;k<C.length;k++){if(!C[k])continue;const c=fogCentre(k),id=regionAt(c.x,c.z).id,on=fogHas(b,k);total++;if(on)have++;if(reg[id]){reg[id].total++;if(on)reg[id].have++;}}
+  return {have,total,pct:total?have/total*100:0,regions:Object.fromEntries(Object.entries(reg).map(([id,v])=>[id,{...v,pct:v.total?v.have/v.total*100:0}]))};}
+// Region prizes (Yoshi chose them with "A"): the first time a region is 10 / 25 / 50 % uncovered.
+export const MAP_PRIZES=[[10,20],[25,50],[50,100]];
 export function fogMerge(a,b){const x=fogBits(a),y=fogBits(b);for(let i=0;i<x.length;i++)x[i]|=y[i];return fogString(x);}
 export function questList(p){return [{id:'visit5',title:'Find your feet',detail:'Visit five places.',have:Math.min(5,p.visited.length),goal:5},{id:'allplaces',title:'Valley explorer',detail:`Discover all ${LOCATIONS.length} locations.`,have:p.visited.length,goal:LOCATIONS.length},...BARN_GAMES.map(g=>({id:'game-'+g.id,title:g.name,detail:g.description,have:Math.min(1,p.games[g.id]||0),goal:1})),{id:'barnall',title:'A happy barn',detail:'Complete all six barn games.',have:BARN_GAMES.filter(g=>p.games[g.id]>0).length,goal:6},...['apples','carrots','flowers'].map(k=>({id:k,title:'Gather '+k,detail:'Collect three '+k+' around the valley.',have:Math.min(3,p.supplies[k]),goal:3})),{id:'summit',title:'Above the clouds',detail:'Ride the spiral trail to Cloudstep Summit.',have:p.summit?1:0,goal:1},{id:'race',title:'A lap to remember',detail:'Finish a practice race lap.',have:p.bestLap?1:0,goal:1}];}

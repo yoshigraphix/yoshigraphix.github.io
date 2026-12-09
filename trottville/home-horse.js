@@ -11,18 +11,20 @@
 //    stall-scene.js models, stall-ui.js sheets; saved on the device).
 // Tired horses (lots of care in a row) lower their head and yawn; XP tapers but nothing is blocked.
 // Rewards, food and XP are decided by horselandia.js (onCare); this file only draws and reports.
-import * as T from './vendor/three-0.180.0/three.module.js?v=162';
-import {iconHTML} from './pixel-icons.js?v=162';
-import {makeSculptedHorse} from './horse-sculpt.js?v=162';
-import {buildStall,paintingCanvas,PAINTING_KIND,WINDOW_AT} from './stall-scene.js?v=162';
-import {makeProps} from './stall-props.js?v=162';
-import {sfx,voiceRate} from './sfx.js?v=162';
-import {dirtLevel,sweepsLeft,pieceCount,afterSweep,cleanAtFor,piecesFor,loadDirt,saveDirt} from './stall-dirt.mjs?v=162';
-import {makeWindow} from './stall-window.js?v=162';
-import {addRideTrust,rideTrustOf,trustCap,feedSpeedLimit,TRUST_GAINS,RAKE_TRUST} from './riding.mjs?v=162';
-import {loadPhotos,savePhoto,clearPhoto,showPhotoView,closePhotoView} from './stall-photo.js?v=162';
-import {loadStall,saveStall,openSlots,place,remove,ITEM,SLOT} from './stall-decor.mjs?v=162';
-import {openSlotSheet,openStoreSheet,closeStallSheet} from './stall-ui.js?v=162';
+import * as T from './vendor/three-0.180.0/three.module.js?v=181';
+import {iconHTML} from './pixel-icons.js?v=181';
+import {makeSculptedHorse} from './horse-sculpt.js?v=181';
+import {buildStall,paintingCanvas,PAINTING_KIND,WINDOW_AT} from './stall-scene.js?v=181';
+import {makeProps} from './stall-props.js?v=181';
+import {sfx,voiceRate} from './sfx.js?v=181';
+import {dirtLevel,sweepsLeft,pieceCount,afterSweep,cleanAtFor,piecesFor,loadDirt,saveDirt} from './stall-dirt.mjs?v=181';
+import {makeWindow} from './stall-window.js?v=181';
+import * as RID from './riding.mjs?v=181';
+const {addRideTrust,rideTrustOf,trustCap,feedSpeedLimit,TRUST_GAINS,RAKE_TRUST}=RID;
+import {loadPhotos,savePhoto,clearPhoto,showPhotoView,closePhotoView} from './stall-photo.js?v=181';
+import {loadStall,saveStall,openSlots,place,remove,ITEM,SLOT} from './stall-decor.mjs?v=181';
+import {openSlotSheet,openStoreSheet,closeStallSheet} from './stall-ui.js?v=181';
+import {tourOn} from './tour.mjs?v=181';   // the first-10-minutes tour's chip says these lines instead (say it once)
 
 const BURSTS={pet:['💗','💕','💖','🤍','💗'],feed:['😋','🥕','💚','✨','🥕'],groom:['✨','🌟','💫','✨','🫧'],golden:['✨','🌟','💛','⭐','✨'],shy:['💦','❗'],toss:['😣','💢'],tidy:['✨','🌾','💫','✨','💛']};
 
@@ -119,8 +121,13 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
   function headPt(){model.head.getWorldPosition(v);return screen(v.clone().add(new T.Vector3(0,.2*sc(),0)));}
   function neckPt(){model.neck.getWorldPosition(v);return screen(v.clone().addScaledVector(fwd(),.25*sc()).add(new T.Vector3(0,.55*sc(),0)));}
   // The back line runs from the withers to the rump; brushing works near it (the side of the body counts too).
+  // Overnight 2026-12-09 (play-test): the line sat ~100 px below the drawn back in the barn stall (body pivot + .55 is
+  // belly height on the sculpted horse). It now follows the body's real top (bounding box), a touch under the topline.
+  const _bb=new T.Box3();
   function backLine(){model.body.getWorldPosition(v);const f=fwd(),up=new T.Vector3(0,1,0),s=sc();
-    return {a:screen(v.clone().addScaledVector(f,.85*s).addScaledVector(up,.55*s)),b:screen(v.clone().addScaledVector(f,-1.05*s).addScaledVector(up,.55*s)),c:screen(v.clone())};}
+    _bb.makeEmpty();for(const ch of model.body.children)if(ch!==model.neck&&ch.isMesh)_bb.expandByObject(ch);if(_bb.isEmpty())_bb.setFromObject(model.body);const top=Number.isFinite(_bb.max.y)?_bb.max.y-.12*s:v.y+.55*s,mid=v.clone();mid.y=(top+v.y)/2;
+    const at=k=>{const q=v.clone().addScaledVector(f,k*s);q.y=top;return screen(q);};
+    return {a:at(.85),b:at(-1.05),c:screen(mid)};}
   const dist=(p,q2)=>Math.hypot(p.x-q2.x,p.y-q2.y);
   const ray=new T.Raycaster(),ndc=new T.Vector2(),FLOOR=new T.Plane(new T.Vector3(0,1,0),0),HOLD=new T.Plane(new T.Vector3(0,0,1),-1.9),hitP=new T.Vector3();
   function rayAt(x,y,cam=camera){const r=rect();ndc.set(x/r.width*2-1,-(y/r.height)*2+1);ray.setFromCamera(ndc,cam);return ray;}
@@ -149,9 +156,10 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
     obj.position.copy(hitP);obj.position.y+=obj.userData.hop||0;obj.scale.setScalar(sc);
     const cl=W?toL(camera.position.clone()):camera.position;obj.rotation.y=Math.atan2(cl.x-hitP.x,cl.z-hitP.z)*.6;obj.visible=!decorating;}
   // What a tap at (x,y) lands on: the window, a framed picture, or nothing (the horse wins when it's in front).
-  function tapTarget(x,y){const rc=rayAt(x,y),list=[...win.targets,...stall3d.decor.children.filter(g=>PAINTING_KIND[g.userData.item])];if(model)list.push(model.root);
-    const hit=rc.intersectObjects(list,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.item&&!win.targets.includes(o)&&o!==model?.root)o=o.parent;
-    if(!o||o===model?.root)return null;return win.targets.includes(o)?{kind:'window'}:{kind:'picture',slot:o.userData.slot,item:o.userData.item};}
+  // v163: W.poster (the Shows & Events poster on the wall, world only) is tappable too.
+  function tapTarget(x,y){const rc=rayAt(x,y),list=[...win.targets,...stall3d.decor.children.filter(g=>PAINTING_KIND[g.userData.item])];if(model)list.push(model.root);if(W?.poster)list.push(W.poster);
+    const hit=rc.intersectObjects(list,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.item&&!o.userData.events&&!win.targets.includes(o)&&o!==model?.root)o=o.parent;
+    if(!o||o===model?.root)return null;if(o.userData.events)return {kind:'events'};return win.targets.includes(o)?{kind:'window'}:{kind:'picture',slot:o.userData.slot,item:o.userData.item};}
   function onHorse(p){if(!model)return false;const pad=8*(rect().width/400);
     return [[0,0],[pad,0],[-pad,0],[0,pad],[0,-pad]].some(([dx,dy])=>rayAt(p.x+dx,p.y+dy).intersectObject(model.root,true).some(h=>h.object.visible&&!h.object.material?.transparent));}
   function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return {d:Math.hypot(p.x-a.x-dx*t,p.y-a.y-dy*t),t};}
@@ -195,7 +203,13 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
   const REACT_SFX={feed:['crunch','nicker',.7],groom:['sparkle'],shy:['snort'],toss:['grumpy'],pet:['heart'],nuzzle:['nicker']};
   const VOICES=new Set(['nicker','snort','whinny','happy','grumpy']);
   const voice=(name,o={})=>sfx(name,VOICES.has(name)?{...o,rate:voiceRate(current?.size)}:o);
-  function react(kind,len){const s=REACT_SFX[kind];if(s){voice(s[0]);if(s[1]&&(kind!=='pet'||Math.random()<.3))voice(s[1],{delay:s[2]||.25});}act={kind,t:0,len:len||({feed:2.2,groom:1.8,shy:1.3,toss:1.1,pet:1.4,nuzzle:1.4})[kind]||1.4};}
+  // Overnight 2026-12-09: a baby foal (first week, riding.mjs isBabyFoal) hops for joy when brushed or petted.
+  let foalHop=null;
+  function hopIfFoal(kind){try{if(!/^(pet|groom|nuzzle)$/.test(kind)||!RID.isBabyFoal?.(current,Date.now())||!model?.root)return;
+    if(!foalHop)foalHop={t:0,base:model.root.position.y};else foalHop.t=0;}catch{}}
+  function updateFoalHop(dt){if(!foalHop||!model?.root)return;foalHop.t+=dt;const T2=foalHop.t/.42,s=sc();
+    if(T2>=3){model.root.position.y=foalHop.base;foalHop=null;return;}model.root.position.y=foalHop.base+Math.abs(Math.sin(T2*Math.PI))*.32*s*(1-T2/3.4);}
+  function react(kind,len){hopIfFoal(kind);const s=REACT_SFX[kind];if(s){voice(s[0]);if(s[1]&&(kind!=='pet'||Math.random()<.3))voice(s[1],{delay:s[2]||.25});}act={kind,t:0,len:len||({feed:2.2,groom:1.8,shy:1.3,toss:1.1,pet:1.4,nuzzle:1.4})[kind]||1.4};}
   function pose(dt){if(!model)return;const r=rest(),sleepy=Math.max(0,(60-r)/60);model.neck.rotation.x+=.28*sleepy;
     if(!act)return;act.t+=dt;if(act.t>=act.len){act=null;return;}const e=Math.max(0,Math.min(1,act.t/.25,(act.len-act.t)/.35));
     if(act.kind==='pet'){model.neck.rotation.x+=.18*e;model.head.rotation.y+=.35*e*Math.sin(act.t*2.2);model.head.rotation.z=.12*e*Math.sin(act.t*3);}
@@ -209,7 +223,7 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
   // ---- arriving, walking out of the stall and coming back (all through the doorway on the right) ----
   // away.phase: 'enter' (arrival), 'out', 'wait' (whistle filling), 'back'. null = home.
   const AWAY_SECS=9,WALK=3,FRONT=4.5;let away=null;
-  function walkOff(){if(away)return;try{localStorage.setItem(sulkKey(current.id),String(Date.now()+SULK_MS));}catch{}away={phase:'out',t:0};drop();model.setGait('walk');react('toss');burst('toss',headPt(),3);
+  function walkOff(){if(away)return;try{localStorage.setItem(sulkKey(current.id),String(Date.now()+SULK_MS));}catch{}away={phase:'out',t:0};drop(false);unparkBrush();model.setGait('walk');react('toss');burst('toss',headPt(),3);
     say(W?`${current.name} has had enough of that and wanders off to the stall door. No XP from them for one game hour; the whistle turns green when they’re ready.`:`${current.name} has had enough of that and walks away. No saddling up until you whistle them back, and no XP from them for one game hour.`,6);
     whistleBtn.hidden=false;decoBtn.hidden=true;whistleBtn.disabled=true;whistleBtn.classList.remove('ready');whistleBtn.style.setProperty('--fill','0');el.classList.add('hh-away');}
   // v126 (Yoshi): while the horse has walked off you can't just saddle up: the saddle (Go out) waits for the whistle.
@@ -229,7 +243,7 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
       if(!W&&turn.position.z>0){if(model.gait!=='walk')model.setGait('walk');if(!turnTo(-Math.PI,dt,5)&&Math.abs(turn.rotation.y+Math.PI)>.5)return;turn.position.z=Math.max(0,turn.position.z-dt*WALK);return;}
       model.setGait('stand');if(!turnTo(HOME_YAW,dt,3))return;turn.rotation.y=HOME_YAW;
       if(away.phase==='back'){wrong=0;react('nuzzle');burst('pet',headPt(),4);}
-      else{react('nuzzle');say(`Drag the brush or a carrot to ${current.name}.`,3.5);}
+      else{react('nuzzle');if(!tourOn())say(`Drag the brush or a carrot to ${current.name}.`,3.5);}
       away=null;el.classList.remove('hh-away');decoBtn.hidden=!!W;}}
 
   // ---- basket ----
@@ -244,9 +258,14 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
     if(held3d===heldRake){if(rayAt(x,y).ray.intersectPlane(FLOOR,hitP)){toL(hitP);hitP.x=Math.max(-4,Math.min(4,hitP.x));hitP.z=Math.max(-2.6,Math.min(6,hitP.z));heldRake.position.copy(hitP);}heldRake.rotation.set(.62,0,0);return;}
     if(held3d&&rayAt(x,y).ray.intersectPlane(W?HOLD.clone().applyMatrix4(W.root.matrixWorld):HOLD,hitP)){held3d.position.copy(toL(hitP));
       if(held3d!==heldBrush&&model){const m=muzzle(),dx=m.x-x,dy=m.y-y;if(Math.hypot(dx,dy)>8)held3d.rotation.set(0,0,Math.atan2(dx,dy));}else held3d.rotation.set(.35,.5,-.12);}}
-  function drop(){if(!drag)return;held.hidden=true;held.className='hh-held';el.classList.remove('hh-dragging');
+  // Overnight 2026-12-09 (play-test: "every finger lift drops the brush"): lifting your finger keeps the brush in your
+  // hand for a few seconds (it hangs where you left it); touch the horse again to keep brushing. Over the table = tidy.
+  let brushParked=null;
+  function drop(park=true){if(!drag)return;held.hidden=true;held.className='hh-held';el.classList.remove('hh-dragging');
+    if(drag.kind==='brush'&&park&&drag.last&&!overTable(drag.last)&&!decorating){brushParked={until:performance.now()+4000};drag=null;held3d=null;return;}
     if(drag.kind==='brush')settleBrush(drag.last);else props.lift(drag.kind,false);
     if(held3d){held3d.visible=false;held3d=null;}drag=null;}
+  function unparkBrush(){if(!brushParked)return;brushParked=null;heldBrush.visible=false;props.lift('brush',false);}
   // Let go of the brush over the table and it goes back (tidy!); anywhere else it falls on the floor and
   // stays there until you pick it up again.
   let brushFall=null,brushOnFloor=false;
@@ -256,7 +275,7 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
     const from=heldBrush.position.clone(),to=new T.Vector3(Math.max(-4,Math.min(4,from.x)),0,from.z);
     brushOnFloor=true;brushFall={t:0,from,to,yaw:(Math.random()-.5)*1.2,rx:heldBrush.rotation.x,rz:heldBrush.rotation.z};floorBrush.visible=true;floorBrush.position.copy(from);
     say('Oops, the brush fell on the floor. Pick it up and put it back on the table.',4);}
-  function updateBrushFall(dt){if(!brushFall)return;const f=brushFall;f.t=Math.min(1,f.t+dt/.45);const e=f.t*f.t;
+  function updateBrushFall(dt){updateFoalHop(dt);if(brushParked&&performance.now()>brushParked.until)unparkBrush();if(!brushFall)return;const f=brushFall;f.t=Math.min(1,f.t+dt/.45);const e=f.t*f.t;
     floorBrush.position.lerpVectors(f.from,f.to,f.t);floorBrush.position.y=f.from.y+(f.to.y-f.from.y)*e+(f.t>=1?0:Math.sin(f.t*Math.PI)*.05);
     floorBrush.rotation.set(f.rx*(1-f.t),.5+f.yaw*f.t,f.rz*(1-f.t)+(f.t>.85?Math.sin((f.t-.85)*40)*.08*(1-f.t)*6:0));if(f.t>=1){brushFall=null;floorBrush.rotation.set(0,.5+f.yaw,0);}}
   function nearFloorBrush(p){if(!brushOnFloor)return false;const s=screen(toW(floorBrush.position.clone().add(new T.Vector3(0,.2,0))));return dist(p,s)<50*(rect().width/400);}
@@ -269,6 +288,7 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
     const r=rect(),p={x:e.clientX-r.left,y:e.clientY-r.top};
     if(kind==='brush'&&brushOnFloor){say('The brush is on the floor. Pick it up from there.',3);return;}
     if(kind==='hand'&&nearFloorBrush(p)){kind='brush';brushOnFloor=false;brushFall=null;floorBrush.visible=false;}
+    if(brushParked){if(kind==='hand'||kind==='brush')kind='brush';else unparkBrush();brushParked=null;}
     // Taps on the 3D props themselves count too: the whole brush (handle and all) and the table, the pail and its
     // carrots, plus a few pixels round them for fingers, not only the invisible buttons behind them.
     if(kind==='hand'){const k=propAt(p);if(k)kind=k;}
@@ -337,7 +357,7 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
     if(d.kind==='hand'){
       // A tap on the window or a picture opens it (the 3D ray decides what is in front); petting only counts when
       // the hand actually touches the horse model (a few px of finger slack), never the wall beside its head.
-      if(d.moved<14){const t=tapTarget(p.x,p.y);if(t?.kind==='window'){toggleWindow();return;}if(t?.kind==='picture'){openPicture(t.slot,t.item);return;}}
+      if(d.moved<14){const t=tapTarget(p.x,p.y);if(t?.kind==='events'){W.onEvents?.();return;}if(t?.kind==='window'){toggleWindow();return;}if(t?.kind==='picture'){openPicture(t.slot,t.item);return;}}
       if(!onHorse(p)&&!onHorse(d.p))return;
       const m=muzzle(),n=neckPt(),bl=backLine(),onBack=segDist(p,bl.a,bl.b).d<60*(r.width/400);
       const spot=dist(p,m)<60*(r.width/400)?'nose':dist(p,n)<70*(r.width/400)?'neck':onBack||dist(p,bl.c)<80*(r.width/400)?'back':dist(p,headPt())<60*(r.width/400)?'head':'back';
@@ -426,14 +446,14 @@ export function createHomeHorse({horse,onCare,basket=()=>({left:5,golden:0}),dra
     // World mode (v92): the window and the floor mess are part of the stall, so they stay when you walk off; the care
     // tools and the stall's own lights come and go with care.
     if(W)win.group.visible=true;/* v96 (Yoshi): the brush table, carrot pail and rake stay in the stall when you walk off, so it is the same room */for(const o of [props.table,props.pail,props.tableRake,messGroup,floorBrush])o.visible=(on||!!W)&&(o!==floorBrush||brushOnFloor);
-    if(on){camPos.copy(camera.position);fovNow=camera.fov;camera.getWorldDirection(lookNow).multiplyScalar(10).add(camera.position);last=performance.now();resize();say(`Brush ${current.name}, bring a carrot, or tap Walk to look around.`,4);}
+    if(on){camPos.copy(camera.position);fovNow=camera.fov;camera.getWorldDirection(lookNow).multiplyScalar(10).add(camera.position);last=performance.now();resize();if(!tourOn())say(`Brush ${current.name}, bring a carrot, or tap Walk to look around.`,4);}
     else{drop();unsay();}}
   // Where the care horse stands (world), so the world can put its own horse model in the same spot.
   function horseWorld(){const p=new T.Vector3();turn.getWorldPosition(p);const qq=new T.Quaternion();turn.getWorldQuaternion(qq);return {pos:p,yaw:new T.Euler().setFromQuaternion(qq,'YXZ').y};}
   // While you walk the barn, the window keeps following the clock and weather (world.js calls this each frame).
   let idleLast=0;function idle(now){const dt=idleLast?Math.min(.1,(now-idleLast)/1000):0;idleLast=now;if(el.hidden){if(mixW>0)light(dt);else win.update(dt);}}
   const api={el,play,tick,idle,lightMix,setActive,horseWorld,store:()=>openStore(),setHorse(h){if(started)setHorse(h);else{current=h;paintBasket();}},refresh:paintBasket,get horse(){return current;},decorate:setDecorating,
-    debug:{camera,cam:()=>({pos:camera.position.toArray().map(x=>+x.toFixed(2)),fov:camera.fov,aspect:camera.aspect,goal:camGoal?.pos.toArray().map(x=>+x.toFixed(2)),look:lookNow.toArray().map(x=>+x.toFixed(2)),fit}),burst,brushOnFloor:()=>brushOnFloor,floorBrush,backLine,neckPt,muzzle,walkOff,care:k=>report(k,headPt()),toggleWindow,openPicture,tapTarget,window:win,props,away:()=>away&&away.phase,wrong:()=>wrong,stall:()=>stallState,decorating:()=>decorating,horseX:()=>turn.position.x},
+    debug:{camera,backLine:()=>backLine(),cam:()=>({pos:camera.position.toArray().map(x=>+x.toFixed(2)),fov:camera.fov,aspect:camera.aspect,goal:camGoal?.pos.toArray().map(x=>+x.toFixed(2)),look:lookNow.toArray().map(x=>+x.toFixed(2)),fit}),burst,brushOnFloor:()=>brushOnFloor,floorBrush,backLine,neckPt,muzzle,walkOff,care:k=>report(k,headPt()),toggleWindow,openPicture,tapTarget,window:win,props,away:()=>away&&away.phase,wrong:()=>wrong,stall:()=>stallState,decorating:()=>decorating,horseX:()=>turn.position.x},
     dispose(){cancelAnimationFrame(raf);document.removeEventListener('click',saddleLock,true);document.removeEventListener('fullscreenchange',onFsChange);if(el.classList.contains('hh-full'))goFull(false);ro.disconnect();io?.disconnect();
       if(W){closePhotoView();el.remove();for(const o of [turn,props.table,props.pail,props.tableRake,messGroup,floorBrush,heldBrush,heldCarrot,heldGold,heldRake])o.parent?.remove(o);for(const o of [sun,sun.target,hemi,lampLight,winLight,winLight.target,win.group])o.parent?.remove(o);const free=()=>{model?.dispose();props.dispose();win.dispose();};compiling?compiling.then(free):free();return;}closeStallSheet();hero()?.classList.remove('hh-decorating');el.remove();
       // three.js keeps polling materials until compileAsync settles, so free them only after it has.

@@ -4,8 +4,9 @@
 // - lamp posts along the valley paths: glowing lamps for every post, and real light from the two nearest to you;
 // - lit cottage and Hoofhaven windows.
 // All three lights exist from the start (intensity 0 by day), so dusk never triggers a shader recompile.
-import {MAP_PATHS,terrainHeight,inWater,onBridge} from './world-content.mjs?v=162';
-import {blocked} from './world-logic.mjs?v=162';
+import {MAP_PATHS,terrainHeight,inWater,onBridge} from './world-content.mjs?v=181';
+import {blocked} from './world-logic.mjs?v=181';
+import {setPeopleLamps} from './vroid-character.js?v=181';
 
 const SPACING=24,SIDE=2.9;
 const WINDOW_COLORS=['#ceded5','#f6e7b0','#3e4a52'];// hut windows, Hoofhaven windows (world-expansion.js), Tudor shop glass (world-tudor.js)
@@ -48,11 +49,12 @@ export function createLanterns({T,scene,outdoors,materials,obstacles}){
   let sw=0;
   function update(night,{x,y,z,outdoors:isOut=true,fx=0,fz=1,h=1.1,t=0}){const k=isOut?Math.max(0,Math.min(1,(night-.1)/.6)):0;
     const L=Math.hypot(fx,fz)||1;fx/=L;fz/=L;sw=Math.sin(t*3.1)*.04;const hx=x+fx*.55+fz*.32,hz=z+fz*.55-fx*.32;
-    mine.intensity=k*9;mine.position.set(hx,y+h+.2,hz);held.visible=k>0;held.position.set(hx,y+h+sw,hz);held.rotation.z=sw*2;
+    /* round 3: the light sits ~1.7 m ahead and lower, not at the rider's chest: right next to her (decay 1.4) it blew the toon rider out to a white blob */mine.intensity=k*6.5;mine.position.set(x+fx*1.7,y+Math.min(h,1.2)*.6,z+fz*1.7);held.visible=k>0;held.position.set(hx,y+h+sw,hz);held.rotation.z=sw*2;
     beam.intensity=k*26;beam.position.set(hx,y+h+.3,hz);beam.target.position.set(x+fx*14,y,z+fz*14);
     if(k>0&&n){const order=spots.map((s,i)=>[Math.hypot(s.x-x,s.z-z),i]).sort((a,b)=>a[0]-b[0]);
       near.forEach((l,j)=>{const hit=order[j];if(!hit||hit[0]>60){l.intensity=0;return;}const s=spots[hit[1]];l.position.set(s.x,s.y+3.3,s.z);l.intensity=k*9;});}
     else near.forEach(l=>l.intensity=0);
+    setPeopleLamps([mine,...near]);   // v-gfx 2026-12-09: lamplight on people (vroid-character.js)
     const q=Math.round(k*20)/20;if(q===shownNight)return;shownNight=q;
     lampMat.emissiveIntensity=q*2.4;glows.visible=q>0;glows.material.opacity=q*.9;
     for(const w of windows()){w.emissive.set('#ffc46a');w.emissiveIntensity=q*1.6;}}

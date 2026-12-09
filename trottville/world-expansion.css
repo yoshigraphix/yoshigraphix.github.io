@@ -723,3 +723,12 @@ button.cdz-card:hover{filter:brightness(1.08)}button.cdz-card:focus-visible{outl
 .hud-tl-row .hud-place{min-width:0}
 .hud-v2 .hud-tl-row .wq-book{pointer-events:auto;width:44px!important;height:44px!important;min-height:44px;flex:none;border:0;cursor:pointer}
 .hud-v2 .hud-tl-row .wq-book .px-ic{width:42px;height:42px}
+/* v164 (note #54, Yoshi: "as you run, and gain speed, the ui fades away so all you see is the world.. and when you stop,
+   it comes back pretty quick"). world.js adds .hud-calm while you canter or gallop. Fades out over .8 s, back in .25 s.
+   The joystick lives outside the stage and the Jump button stays, so you can still steer and jump. The dock's paper
+   background moves to a ::before layer so it can fade while the Jump button inside it stays. */
+.world-stage.hud-v2 .hud-dock{background:none;box-shadow:none}
+.world-stage.hud-v2 .hud-dock::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(#fffdf6,#fff1d6);box-shadow:0 10px 28px #0000003d,inset 0 -3px 0 #ecd6a6,inset 0 0 0 1.5px #fff;transition:opacity .25s ease-out}
+.world-stage.hud-v2 :is(.hud-tl,.hud-tr,.hud-side,.ev-chip,#world-prompt,#world-interact,.saddle-hint,.world-message),.world-stage.hud-v2 .hud-dock>:not(#world-jump){transition:opacity .25s ease-out}
+.world-stage.hud-v2.hud-calm :is(.hud-tl,.hud-tr,.hud-side,.ev-chip,#world-prompt,#world-interact,.saddle-hint),.world-stage.hud-v2.hud-calm .hud-dock>:not(#world-jump),.world-stage.hud-v2.hud-calm .hud-dock::before{opacity:0;pointer-events:none;transition:opacity .8s ease-in}
+@media (prefers-reduced-motion:reduce){.world-stage.hud-v2 :is(.hud-tl,.hud-tr,.hud-side,.ev-chip,#world-prompt),.world-stage.hud-v2 .hud-dock>*,.world-stage.hud-v2 .hud-dock::before{transition:none!important}}

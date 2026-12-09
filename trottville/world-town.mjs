@@ -8,10 +8,10 @@
 //  · Walk-in = a real room in the world, no loading: walls with a doorway, a counter, the shopkeeper behind it.
 //    On foot only: a gate across each doorway stops horses (it is only solid while you ride).
 //  · Walls are axis-aligned boxes (world-logic blocked() has no rotation), so a door faces n, s, e or w.
-import {SQUARE,regionAt} from './world-regions.mjs?v=162';
-import {SERVICES,terrainHeight,BRIDGES,FIELDS,TOWN2} from './world-content.mjs?v=162';
-import {SHOWS,field,score,timeFaults} from './show-course.mjs?v=162';
-import {rng,hashSeed} from './steeple-course.mjs?v=162';
+import {SQUARE,regionAt} from './world-regions.mjs?v=181';
+import {SERVICES,terrainHeight,BRIDGES,FIELDS,TOWN2} from './world-content.mjs?v=181';
+import {SHOWS,field,score,timeFaults} from './show-course.mjs?v=181';
+import {rng,hashSeed} from './steeple-course.mjs?v=181';
 
 export const FOUNTAIN={x:SQUARE.x,z:SQUARE.z,r:3.4},PLAZA_R=15;
 const vet=SERVICES.find(s=>s.id==='vet');
@@ -318,7 +318,7 @@ export const ARENA_PLANS=[
   {name:'the serpentine',f:[[-14,-17,0],[-14,7,0],[-1,26,90],[14,10,180],[3,-1,270],[-5,-16,180],[8,-26,90],[16,-10,0],[5,12,300],[-10,24,270]]},
   {name:'the crossing diagonals',f:[[-14,-16,0],[-8,6,20],[6,24,70],[16,6,180],[16,-16,180],[4,-27,270],[-8,-25,315],[-1,-6,30],[9,12,20],[-12,24,270]]}];
 export const ARENA_CLASSES=[
-  {id:'open',name:'Open Round',icon:'🎀',jumps:8,mix:{low:5,mid:3,high:0},pace:5.6,prize:[40,25,15,8],field:'clover',blurb:'Anyone can ride. Eight low and medium fences.'},
+  {id:'open',name:'Open Round',icon:'🎀',jumps:8,mix:{low:5,mid:3,high:0},pace:5.6,prize:[80,50,30,15],field:'clover',blurb:'Anyone can ride. Eight low and medium fences.'},
   // v162: the Clover Cup's qualifier: the Cup's own course, free, no rivals; one clear round inside the time qualifies the horse for good.
   {id:'cupq',name:SHOWS.clover.name+' Qualifier',icon:'🏅',jumps:8,mix:{low:1,mid:5,high:2},pace:6.2,prize:[0,0,0,0],field:'clover',course:'cup',qualifier:'clover',blurb:'The Cup’s own course. Jump it clear (no rails, no stops, inside the time) and your horse is qualified for the Clover Cup for good. Free.'},
   {id:'cup',name:SHOWS.clover.name,icon:'🏆',jumps:8,mix:{low:1,mid:5,high:2},pace:6.2,prize:SHOWS.clover.prize,fee:SHOWS.clover.fee,field:'clover',show:SHOWS.clover,blurb:'Eight fences, medium and high.'},

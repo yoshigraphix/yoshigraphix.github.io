@@ -7,10 +7,13 @@
 // and the designer preview. Built from look data (character-looks.mjs). Root origin is between the feet (soles on
 // y=0); the character faces +z. update(dt,{pose:'stand'|'walk'|'ride',fast,speed,air}) animates. In 'ride' the hips
 // are the seat point: put root at the saddle with seatOffset() so the pelvis sits on it.
-import {normalizeLook,outfitOf} from './character-looks.mjs?v=162';
-import {makeVroidCharacter} from './vroid-character.js?v=162';
+import {normalizeLook,outfitOf} from './character-looks.mjs?v=181';
+import {makeVroidCharacter} from './vroid-character.js?v=181';
+import {makeGenericCharacter} from './generic-character.js?v=181';
 // 2026-11-11: every person in the game is the VRoid girl (vroid-character.js). opt.chibi keeps the old figure.
 export const USE_VROID=true;
+// 2026-12-09: the player's own rider (opt.showHair: the avatar on foot and the jockey) is the generic girl (generic-character.js).
+export const USE_GIRL=true;
 
 // Body landmarks (world units, standing). Total height ≈ 2.0 to the top of the hair, head ≈ .43 chin to crown.
 // The 'classic' body is built in these heights. The 'tall' frame (2026-11-10, ~6½ heads like Yoshi's turnaround sheet)
@@ -23,6 +26,7 @@ const TORSO=[[.8,0,0,-.005],[.815,.075,.06,-.008],[.85,.14,.105,-.012],[.9,.165,
 const WAIST=1.09;
 
 export function makeChibiCharacter(T,rawLook,opt={}){
+  if(USE_GIRL&&opt.showHair&&!opt.chibi)return makeGenericCharacter(T,rawLook,{...opt,fallback:()=>makeVroidCharacter(T,rawLook,{...opt,fallback:()=>makeChibiClassic(T,rawLook,opt)})});
   if(USE_VROID&&!opt.chibi)return makeVroidCharacter(T,rawLook,{...opt,fallback:()=>makeChibiClassic(T,rawLook,opt)});
   return makeChibiClassic(T,rawLook,opt);}
 export function makeChibiClassic(T,rawLook,opt={}){

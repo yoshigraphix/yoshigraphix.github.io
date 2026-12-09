@@ -1,8 +1,8 @@
 // The valley's legends in 3D (note #19; rules in legends.mjs): the garden bed by the stable, the rainbow that
 // touches down after rain, the moonlit unicorn, the stargazing sheet and the pegasus that flies down on a 200.
-import {makeSculptedHorse} from './horse-sculpt.js?v=162';
-import {weatherAt,weatherSpellsAgo,gameHours} from './world-weather.mjs?v=162';
-import * as L from './legends.mjs?v=162';
+import {makeSculptedHorse} from './horse-sculpt.js?v=181';
+import {weatherAt,weatherSpellsAgo,gameHours} from './world-weather.mjs?v=181';
+import * as L from './legends.mjs?v=181';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WET=new Set(['rain','storm']),FALL=new Set(['rain','storm','snow']);// v139: snow clearing brings a rainbow too (winter had none)
@@ -120,7 +120,7 @@ export function createLegends({T,outdoors,stage,groundHeight,tell,sfx,addHorse,r
       if(rainbowOn()&&Math.hypot(l.rainbowEnd.x-ctx.x,l.rainbowEnd.z-ctx.z)<3.5)return ctx.mounted?'Hop off to dig':'Dig at the rainbow’s end';
       if(Math.hypot(L.GARDEN.x-ctx.x,L.GARDEN.z-ctx.z)<3){const st=L.gardenState(l);return {empty:'Garden bed',seed:'Plant the seed',ripe:'Pick the zucchini',watered:'Garden bed',thirsty:'Water the zucchini'}[st.id];}
       return null;},
-    stargazePrompt(ctx){return ctx.area==='outdoor'&&ctx.night>.6&&!['rain','storm','snow','blizzard'].includes(ctx.kind)?'Look at the stars':null;},// no stars through rain clouds
+    stargazePrompt(ctx){return ctx.area==='outdoor'&&ctx.night>.6&&!['rain','storm','snow','blizzard'].includes(ctx.kind)?(ctx.mounted?'Hop off to stargaze':'Look at the stars'):null;},// no stars through rain clouds; round 2: say so while riding (mounted taps are refused)
     interact(ctx){if(ctx.area!=='outdoor')return false;const u=legends.unicorn,p=legends.pegasus;
       if(near(u,ctx,4.5)&&u.state==='idle'){
         if(ctx.mounted){bolt(u,'The unicorn startled at the sight of a rider and vanished into the moonlight.');return true;}

@@ -1,0 +1,84 @@
+/* Polish sprint step 3 (v167): one look across the world, barn sheets and ranch sheets. Loaded LAST (index.html),
+   so these win over the older per-screen rules. The system:
+   - Panels (dialogs, sheets, map card, collect card): paper #fffdf4, ink #2f3b33, 20 px corners (bottom sheets keep
+     their own shape).
+   - Buttons: .primary (green) and .secondary (pale): 14 px corners, 15 px bold text, at least 48 px tall.
+   - Close buttons: one round 44 px cream button with a 22 px ×.
+   - Chips/pills: 999 px ends for prompts and tags; the blue Next chip keeps 14 px (it is a button).
+   - Every tap target is at least 44 px.
+   Art round 2: icons stay as they are (<img class="px-ic">); swapping the image files is enough, no CSS needed. */
+:root{--look-paper:#fffdf4;--look-ink:#2f3b33;--look-close:#f1ebdc}
+
+/* Panels */
+.adventure-dialog,.wmap-card,.tc-card,.h3-sheet-card,.pl-card{border-radius:20px;background:var(--look-paper);color:var(--look-ink)}
+.rn-sheet-card{background:var(--look-paper);color:var(--look-ink)}
+
+/* Buttons (were 6 px corners and 12 px text, from the old website) */
+.primary,.secondary{border-radius:14px;font-size:15px;font-weight:700;min-height:48px;line-height:1.25}
+.stable-scene-toolbar .secondary,.background-actions .primary,.background-actions .secondary{font-size:13px;min-height:44px}
+
+/* Close buttons (four different looks before: white 48 px with a border, and three creams with 15–24 px marks) */
+.adventure-dialog>header>button[data-close],.rn-x,.h3-x,.wmap-x,.wmap-close{width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;
+  background:var(--look-close);color:var(--look-ink);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.adventure-dialog>header>button[data-close]:hover,.rn-x:hover,.h3-x:hover,.wmap-x:hover{background:#e6dcc5}
+
+/* 44 px targets (the coin counter was 40, the horse-name pill 38) */
+.tc-counter{min-height:44px}
+.hero-horses>button{min-height:44px}
+
+/* Stall hints in the 3D world sat at the chip's height (84 px) and covered it: they go just under the chip now,
+   right of the Walk button, so the chip, Walk and the hint never overlap (360 and 412 px). */
+.home-horse.hh-world .hh-hint.hh-hint-top{top:calc(126px + env(safe-area-inset-top))!important;left:92px!important;right:12px;max-width:none!important;transform:none!important;text-align:left}
+
+/* v169 empty top (v172 moved the chip and 📅 into the corners, below) ("I really want the top to be empty so you can enjoy the view"): nothing stays at the top of the 3D world.
+   - The blue Next chip sits low, centred, between the tell line and the station prompt above the dock.
+   - Coins pop in only when they change (world-hud.js .hud-pop). The place name is a 3 s arrival card (.hud-arrive).
+   - The clock and weather moved into the map header. The Quest Log book left (it is To-do in the menu).
+   Transient things (gold-trail compass, a timed quest pill) still show at the top while they matter. */
+.hud-v2 .hud-place{opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s}
+.hud-v2 .hud-place.hud-arrive{opacity:1;transform:none}
+.hud-v2 .hud-tr .world-coins{opacity:0;transform:scale(.85);transition:opacity .3s,transform .3s;pointer-events:none}
+.hud-v2 .hud-tr .world-coins.hud-pop{opacity:1;transform:none}
+.hud-v2 .hud-sky{display:none}
+.wmap-top .wmap-sky{margin-left:8px;font:600 12px/1 system-ui,sans-serif;color:#5b6b60;white-space:nowrap}
+.home-horse.hh-world .hh-hint.hh-hint-top{top:calc(16px + env(safe-area-inset-top))!important;left:12px!important}
+
+/* v172 corners ("Really don't like that blue button covering the horse all the time.. and that calendar.. maybe put in corner?"):
+   the Next chip is a small top-left corner card, the 📅 a round button in the top-right corner, coins pop just under it,
+   and the place card / gold-trail compass drop under the chip. The middle and bottom of the screen stay clear for the horse. */
+.world-stage.hud-v2 .ev-chip{top:var(--st);bottom:auto;left:12px;right:auto;transform:none;width:auto;max-width:min(250px,calc(100% - 84px))}
+.world-stage.hud-v2 .ev-chip .ev-chip-go{font-size:12.5px;padding:5px 10px 5px 6px;gap:7px;border-radius:12px;background:#2f6fb5e6}
+.world-stage.hud-v2 .ev-chip .ev-chip-k{min-width:48px;font-size:10px;padding:3px 5px}
+.world-stage.hud-v2 .ev-chip.ev-tour{max-width:min(300px,calc(100% - 24px))}
+.world-stage.hud-v2>.ev-cal{position:absolute;z-index:6;top:var(--st);right:12px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;
+  background:#fffdf1;color:#2f6fb5;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px #1d2e4a40;transition:opacity .25s ease-out}
+.world-stage.hud-v2>.ev-cal[hidden]{display:none}
+.world-stage.hud-v2>.ev-cal:active{background:#e6dcc5}
+.world-stage.hud-v2.hud-calm>.ev-cal{opacity:0;pointer-events:none;transition:opacity .8s ease-in}
+.world-stage.hud-v2 .hud-tr{top:calc(var(--st) + 52px)}
+.world-stage.hud-v2 .hud-tl{top:calc(var(--st) + 56px)}
+
+/* v173 ("the white text box ... make it smaller and at the top? It covers the horse"): the tell line is a small card
+   centred under the chip row. While it shows, the place card / compass (left) and the coin pop (right) step down below it. */
+.world-stage.hud-v2 .world-message{top:calc(var(--st) + 54px);bottom:auto;left:50%;transform:translateX(-50%);z-index:6;
+  max-width:min(320px,calc(100% - 24px));padding:6px 11px;font-size:11.5px;line-height:1.35;border-radius:11px;box-shadow:0 2px 8px #0002}
+.world-stage.hud-v2 :is(.hud-tl,.hud-tr){transition:top .25s ease-out,opacity .25s ease-out}
+.world-stage.hud-v2:has(.world-message:not(.quiet):not(:empty)) .hud-tl{top:calc(var(--st) + 104px)}
+.world-stage.hud-v2:has(.world-message:not(.quiet):not(:empty)) .hud-tr{top:calc(var(--st) + 104px)}
+
+/* Overnight 2026-12-09 (world): Whistle + 🎤 in the right column; the saddle greys out when your horse is out of view
+   (still tappable: it says "whistle!"). Pulses are glows, never a size change. */
+.hud-side .hud-whistle{width:72px;height:72px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.hud-side .hud-whistle .px-ic{width:64px;height:64px;filter:drop-shadow(0 3px 4px #0007)}
+.hud-side .hud-whistle:hover .px-ic{filter:drop-shadow(0 0 8px #ffe08a) drop-shadow(0 3px 4px #0007)}
+.hud-side .hud-whistle.is-pulse .px-ic{animation:hud-glow 1.1s ease-in-out 3}
+@keyframes hud-glow{50%{filter:drop-shadow(0 0 14px #ffd54a) drop-shadow(0 0 4px #fff)}}
+.hud-side .hud-mic{width:52px;height:52px;margin:0 10px 12px;border-radius:50%;border:3px solid transparent;background:#fffdf4;box-shadow:0 3px 12px #0003;font-size:24px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer;filter:grayscale(.7)}
+.hud-side .hud-mic:hover{background:#f3ead2}
+.hud-side .hud-mic.is-on{border-color:#d9483b;filter:none;animation:hud-mic 1.6s ease-in-out infinite}
+@keyframes hud-mic{50%{box-shadow:0 0 0 6px #d9483b40,0 3px 12px #0003}}
+#world-mount.is-out{filter:grayscale(1);opacity:.55}
+@media (prefers-reduced-motion:reduce){.hud-side .hud-mic.is-on,.hud-side .hud-whistle.is-pulse .px-ic{animation:none}}
+/* v181: the mic sits in the profile menu as a tile (owner: no whistle/mic buttons on screen) */
+.hud-grid .hud-mic .hud-mic-ic{font-size:32px;line-height:1;display:block}
+.hud-grid .hud-mic.is-on{box-shadow:inset 0 0 0 3px #d9483b}

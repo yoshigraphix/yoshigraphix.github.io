@@ -1,10 +1,10 @@
 // Painted valley map: a full-screen overlay over the 3D world. The land is painted once from the same height field,
 // paths and obstacles the world uses; pins, labels and "you are here" are redrawn on top while you pan and pinch.
-// Tapping a pin opens a card with two ways to get there: ride (earns trust) or jump (5 free a day, then one every 20 min; never costs trust).
-import {LOCATIONS,MAP_PATHS,PASTURE,FARMS,RIVERS,BRIDGES,FIELDS,MILLS,TOWN2,terrainHeight,fogBits,fogHas,FOG_N,FOG_CELL} from './world-content.mjs?v=162';
-import {cloudstepAt,onCloudstep,STREAM} from './world-cloudstep.mjs?v=162';
-import {PX_NAMES,pxImage,iconHTML} from './pixel-icons.js?v=162';
-import {REGIONS,R as regionPt,offsetOf,HALF,regionAt} from './world-regions.mjs?v=162';
+// Tapping a pin opens a card: a gold trail to ride along yourself, or (places already uncovered only) auto-ride. v164: no jumps.
+import {LOCATIONS,MAP_PATHS,PASTURE,FARMS,RIVERS,BRIDGES,FIELDS,MILLS,TOWN2,terrainHeight,fogBits,fogHas,fogStats,coastR,FOG_N,FOG_CELL} from './world-content.mjs?v=181';
+import {cloudstepAt,onCloudstep,STREAM} from './world-cloudstep.mjs?v=181';
+import {PX_NAMES,pxImage,iconHTML} from './pixel-icons.js?v=181';
+import {REGIONS,R as regionPt,offsetOf,HALF,regionAt} from './world-regions.mjs?v=181';
 
 const EXTENT=HALF,PX=2,SIZE=EXTENT*2*PX; // world x,z in [-300,300] (nine regions); 2 px per metre on the painted sheet
 // Design spots of painted features → world (world-regions.mjs blocks).
@@ -20,7 +20,7 @@ function pinIcon(ctx,name,emoji,x,y,size){let im=PIMG.get(name);if(name&&!im&&PX
 const ICON={farm:'🐷',stable:'🐴',gate:'✨',pond:'🪷',ridge:'🌅',orchard:'🍎',home:'🥾',mill:'🌾',village:'🏘️',market:'🥕',race:'🏁',jump:'🏇',picnic:'🧺',beach:'🐚',lighthouse:'🗼',flowers:'💐',forest:'🌲',falls:'💧',mountain:'⛰️',summit:'🚩',ruins:'🏛️'};
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // The valley is drawn as an island: a rounded-square coast with a gently wobbling edge (1 = the shoreline).
-const coast=(x,z)=>{const u=x/(HALF-8),v=z/(HALF-8),a=Math.atan2(v,u);return Math.pow(u**4+v**4,.25)+.03*Math.sin(5*a)+.02*Math.sin(9*a+1)+.015*Math.sin(13*a+2);};
+const coast=coastR;   // v164: shared with world-content (which cells are sea)
 const sx=x=>(x+EXTENT)*PX,sz=z=>(z+EXTENT)*PX;
 
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -119,7 +119,9 @@ function snowSheet(sheet){const c=document.createElement('canvas');c.width=c.hei
 // Map fog (2026-11-13): soft, drifting cloud puffs over everywhere you have not been. Each 10 m cell you have
 // ridden through (world-content fog) punches a lumpy soft hole ~38 m across into a small fog mask (0.4 px per metre);
 // the puffs and a thin haze are drawn at half resolution, cut by the mask, so the sea and land peek through the gaps.
-const MS=240,MPX=MS/(EXTENT*2),CLEAR_R=38;
+// v164 (note #51): clouds clear cell by cell now (only your own riding clears them), so each hole is small: ~13 m
+// round a cell's centre, enough to merge with its neighbours into one soft patch.
+const MS=240,MPX=MS/(EXTENT*2),CLEAR_R=13;
 const FOG_BRUSH=[0,1,2,3].map(v=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=rng(91+v*13);
   const core=g.createRadialGradient(32,32,0,32,32,26);core.addColorStop(0,'#000');core.addColorStop(.55,'#000');core.addColorStop(1,'#0000');g.fillStyle=core;g.fillRect(0,0,64,64);
   for(let i=0;i<9;i++){const a=i/9*Math.PI*2+r()*.5,d=17+r()*7,x=32+Math.cos(a)*d,y=32+Math.sin(a)*d,rad=7+r()*6,gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'#000c');gr.addColorStop(1,'#0000');g.fillStyle=gr;g.beginPath();g.arc(x,y,rad,0,7);g.fill();}
@@ -150,14 +152,14 @@ export function createWorldMap(host,o){
     const d=CLEAR_R*2*MPX;for(let k=0;k<FOG_N*FOG_N;k++){if(!fogHas(bits,k))continue;const h=(k*2654435761)>>>0,i=k%FOG_N,j=(k/FOG_N)|0;
       const x=((i+.5)*FOG_CELL+((h&15)-7.5)*.4)*MPX,y=((j+.5)*FOG_CELL+((h>>4&15)-7.5)*.4)*MPX,sc=.88+(h>>8&15)/60;
       g.globalAlpha=fresh.includes(k)?fade:1;g.save();g.translate(x,y);g.rotate((h>>12&63)/10);g.drawImage(FOG_BRUSH[h>>20&3],-d*sc/2,-d*sc/2,d*sc,d*sc);g.restore();}
-    g.globalAlpha=1;{const pre=g.getImageData(0,0,MS,MS).data;let clear=0;for(let q=3;q<pre.length;q+=4)if(pre[q]<128)clear++;uncovered=clear/(MS*MS);}
+    g.globalAlpha=1;uncovered=fogStats(bits).pct/100;   // v164: counted cells (open sea doesn't count)
     for(const [x0,y0,x1,y1] of [[0,0,14,0],[MS,0,MS-14,0],[0,0,0,14],[0,MS,0,MS-14]]){const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'#000');gr.addColorStop(1,'#0000');g.fillStyle=gr;g.fillRect(0,0,MS,MS);}
     g.globalCompositeOperation='source-over';maskData=g.getImageData(0,0,MS,MS).data;}
-  const head=()=>{const el=root?.querySelector('.wmap-top small');if(el)el.textContent=`${explored().length}/9 regions · ${Math.max(1,Math.round(uncovered*100))}% of the map uncovered · ${o.visited().length}/${LOCATIONS.length} places`;};
+  const head=()=>{const el=root?.querySelector('.wmap-top small');if(el)el.textContent=`${explored().length}/9 regions · ${uncovered>=1?100:Math.min(99,Math.max(1,Math.round(uncovered*100)))}% of the map uncovered · ${o.visited().length}/${LOCATIONS.length} places`;};
   const fogAt=(x,z)=>{if(!maskData)return 0;const i=Math.max(0,Math.min(MS-1,Math.floor((x+EXTENT)*MPX))),j=Math.max(0,Math.min(MS-1,Math.floor((z+EXTENT)*MPX)));return maskData[(j*MS+i)*4+3]/255;};
   // A pin shows once you have been within ~30 m of it (the fog mask itself fades out over open sea at the edges).
   let fogB=null;const cleared=(x,z)=>{if(!fogB)return false;const i0=Math.floor((x+EXTENT)/FOG_CELL),j0=Math.floor((z+EXTENT)/FOG_CELL);
-    for(let j=j0-3;j<=j0+3;j++)for(let i=i0-3;i<=i0+3;i++){if(i<0||j<0||i>=FOG_N||j>=FOG_N||!fogHas(fogB,j*FOG_N+i))continue;if(Math.hypot((i+.5)*FOG_CELL-EXTENT-x,(j+.5)*FOG_CELL-EXTENT-z)<30)return true;}return false;};
+    for(let j=j0-3;j<=j0+3;j++)for(let i=i0-3;i<=i0+3;i++){if(i<0||j<0||i>=FOG_N||j>=FOG_N||!fogHas(fogB,j*FOG_N+i))continue;if(Math.hypot((i+.5)*FOG_CELL-EXTENT-x,(j+.5)*FOG_CELL-EXTENT-z)<14)return true;}return false;};
   const pointers=new Map();let gesture=null;
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -166,7 +168,7 @@ export function createWorldMap(host,o){
     if(root)return;o.onOpen?.();sheet=sheet||paintSheet(o.obstacles);
     root=document.createElement('div');root.className='wmap';root.setAttribute('role','dialog');root.setAttribute('aria-label','Valley map');
     root.innerHTML=`<canvas aria-label="Map of the valley. Drag to move, pinch to zoom, tap a place."></canvas>
-      <header class="wmap-top"><div><b>Trottville</b><small>${explored().length}/9 regions explored · ${o.visited().length}/${LOCATIONS.length} places</small></div><button type="button" class="wmap-close" aria-label="Close map">✕</button></header>
+      <header class="wmap-top"><div><b>Trottville${(()=>{/* v169: the clock and weather live here now, not at the top of the view */const w=(document.querySelector('#world-weather')?.textContent||'').trim();return w?`<span class="wmap-sky">${esc(w)}</span>`:'';})()}</b><small>${explored().length}/9 regions explored · ${o.visited().length}/${LOCATIONS.length} places</small></div><button type="button" class="wmap-close" aria-label="Close map">✕</button></header>
       <div class="wmap-zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="me" aria-label="Centre on me">◎</button></div>
       <section class="wmap-today" aria-label="Things to do today"><button type="button" class="wmap-today-btn" aria-expanded="true"><span aria-hidden="true">📌</span> Today <b></b></button><ol class="wmap-today-list"></ol></section>
       <section class="wmap-card" hidden></section>`;
@@ -215,7 +217,7 @@ export function createWorldMap(host,o){
     else if(pointers.size===2&&gesture){const [a,b]=[...pointers.values()],r=canvas.getBoundingClientRect(),d=Math.hypot(a.x-b.x,a.y-b.y);zoomBy(gesture.s*d/gesture.d/view.s,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);}}
   function up(e){const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(pointers.size<2)gesture=null;
     if(p&&pointers.size===0&&Math.hypot(p.x-p.x0,p.y-p.y0)<8){const r=canvas.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top);}}
-  const pins=()=>{const v=o.visited();return [...LOCATIONS,...(o.extraPins?.()||[])].filter(l=>v.includes(l.id)||cleared(l.x,l.z));};
+  const pins=()=>{const v=o.visited();return [...LOCATIONS,...(o.extraPins?.()||[])].filter(l=>l.always||v.includes(l.id)||cleared(l.x,l.z));};   // v163: always = the show ring + training lane, from day one
   function tap(x,y){for(const a of acts){const s=toScreen(a.x,a.z);if(Math.hypot(s.x-x,s.y-(a.quest?18:0)-y)<24){selectAct(a);return;}}let best=null,bd=26;for(const l of pins()){const s=toScreen(l.x,l.z),d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=l;}}select(best);}
 
   function selectAct(a){select(LOCATIONS.find(l=>l.id===a.anchor)||null,a);}
@@ -223,21 +225,23 @@ export function createWorldMap(host,o){
     const p=o.player(),dist=Math.round(Math.hypot(l.x-p.x,l.z-p.z)),seen=l.seen??o.visited().includes(l.id),info=o.info(l);
     card.innerHTML=`<div class="wmap-card-head"><span class="wmap-badge" style="--c:${KIND[l.kind]||'#5a7d4a'}">${iconHTML(ICON[l.id]||l.icon,PLACE_PX[l.id],'px-lg')}</span><div><h3>${esc(l.name)}</h3><small>${seen?'✓ Discovered':'Not discovered yet'} · ${dist<8?'You are here':dist+' m away'}</small></div><button type="button" class="wmap-x" aria-label="Close">✕</button></div>
       ${act?`<p class="wmap-act${act.done?' done':''}"><span aria-hidden="true">${iconHTML(act.icon,act.px)}</span> <b>${esc(act.title)}</b> · ${act.done?'done today ✓':esc(act.reward)}<br><small>${esc(act.how)}${act.anchor!==act.id&&act.id!=='explore'?' Ride to '+esc(l.name)+', it’s close by.':''}</small></p>`:`<p>${esc(l.description)}</p>`}${info.trust?`<p class="wmap-trust">${info.trust}</p>`:''}
-      <div class="wmap-actions">${dist<8?'<button type="button" class="wmap-ride wmap-done">Close map</button>':`<button type="button" class="wmap-ride">${esc(info.ride)}</button>${info.jump?`<button type="button" class="wmap-jump">${esc(info.jump)}</button>`:''}`}</div>`;
+      <div class="wmap-actions">${dist<8?'<button type="button" class="wmap-ride wmap-done">Close map</button>':`<button type="button" class="wmap-ride">${esc(info.trail)}</button>${info.auto&&!l.free?`<button type="button" class="wmap-jump">${esc(info.auto)}</button>`:''}`}</div>`;
     card.hidden=false;card.querySelector('.wmap-x').onclick=()=>closeAll?close():select(null);
     // v107: there is always a button that works. Already there? The only button closes the map.
-    card.querySelector('.wmap-ride').onclick=()=>{close();if(dist>=8)o.onRide(l.go||l.id);};const j=card.querySelector('.wmap-jump');if(j)j.onclick=()=>{close();o.onJump(l.go||l.id);};}
+    // v164 (note #51): no more map jumps. First button = a gold trail you ride along yourself (clears clouds); second, only
+    // for places already uncovered = auto-ride (clears nothing, earns nothing; world.js warns the first time).
+    card.querySelector('.wmap-ride').onclick=()=>{close();if(dist<8)return;if(l.free&&o.onFree)o.onFree(l.free);else o.onTrail(l.go||l.id);};const j=card.querySelector('.wmap-jump');if(j)j.onclick=()=>{close();o.onRide(l.go||l.id);};}
   // v107 (Yoshi got stuck tapping the quest timer): the timer opens its own card. It says who to go back to, rides you
   // right up to them (not to the nearest named place), and ✕ closes the whole map.
   function selectQuest(f){const q=f.quest,card=root.querySelector('.wmap-card'),p=o.player(),dist=Math.round(Math.hypot(f.x-p.x,f.z-p.z));
     const place=[...LOCATIONS].sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0],info=o.info(place),who=q.label||place.name;
-    const left=q.left>0?` · ⏳ ${Math.floor(q.left/60)}:${String(Math.floor(q.left%60)).padStart(2,'0')} left`:'',riding=/^Ride/.test(info.ride);
+    const left=q.left>0?` · ⏳ ${Math.floor(q.left/60)}:${String(Math.floor(q.left%60)).padStart(2,'0')} left`:'',auto=o.canAuto?.(f.x,f.z);
     selected=place;selAct=null;
     card.innerHTML=`<div class="wmap-card-head"><span class="wmap-badge" style="--c:#c98a2b">${iconHTML(q.icon||'📜',q.px||'quest-new','px-lg')}</span><div><h3>${esc(q.title||'Quest')}</h3><small>${dist<8?'You are here':dist+' m away'}${esc(left)}</small></div><button type="button" class="wmap-x" aria-label="Close map">✕</button></div>
       <p>${esc(q.todo||('Go to '+who+'.'))}</p>${dist<8?`<p class="wmap-trust">${esc(who)} is right here. Close the map and tap them to talk.</p>`:''}
-      <div class="wmap-actions">${dist<8?'<button type="button" class="wmap-ride wmap-done">Close map</button>':`<button type="button" class="wmap-ride">${esc((riding?'Ride to ':'Walk to ')+who)}</button>${info.jump?`<button type="button" class="wmap-jump">${esc(info.jump)}</button>`:''}`}</div>`;
+      <div class="wmap-actions">${dist<8?'<button type="button" class="wmap-ride wmap-done">Close map</button>':`<button type="button" class="wmap-ride">${esc(info.trail)}</button>${auto&&info.autoWord?`<button type="button" class="wmap-jump">${esc(info.autoWord+' to '+who)}</button>`:''}`}</div>`;
     card.hidden=false;card.querySelector('.wmap-x').onclick=close;
-    card.querySelector('.wmap-ride').onclick=()=>{close();if(dist>=8)o.onGo?.({x:f.x,z:f.z,label:who});};const j=card.querySelector('.wmap-jump');if(j)j.onclick=()=>{close();o.onJump(place.go||place.id);};}
+    card.querySelector('.wmap-ride').onclick=()=>{close();if(dist>=8)o.onTrail({x:f.x,z:f.z,label:who,quest:true});};const j=card.querySelector('.wmap-jump');if(j)j.onclick=()=>{close();o.onGo?.({x:f.x,z:f.z,label:who});};}
 
   function drawFog(){const now=performance.now(),t=now/1000,w=W(),h=Hh(),sc=.5;
     if(fresh.length){if(!freshT)freshT=now;const f=Math.min(1,(now-freshT)/2000);buildMask(fogBits(fogStr),f*f*(3-2*f));if(f>=1){fresh=[];head();}}
