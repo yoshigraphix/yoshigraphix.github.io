@@ -131,24 +131,19 @@
   .ritem .rw{font-size:clamp(12px,3.1vw,14px);line-height:1.5;color:#c6d1e4;margin-top:6px;}
   .ritem .rp{font-size:clamp(11px,2.7vw,12.5px);color:#8fa0b8;margin-top:5px;letter-spacing:.02em;}
 
-  /* Photo strip in the info card — three visual tiles per region: Food · People · Festival. Starts as
-     hand-styled placeholders (gradient + symbol + category label) so the layout reads before any real
-     photos land; swap each .ph's inner HTML for an <img src="..."> when real photos are curated. */
+  /* Icon strip in the info card — three SVG icons per region, chosen from a shared atom library.
+     Line-only icons on warm gradient tiles; no photos of real people, no licensing exposure. */
   #info{max-height:min(80vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch;}
   #info .iphotos{display:flex;gap:7px;margin-top:14px;}
   #info .iphotos .ph{flex:1;aspect-ratio:4/3;border-radius:10px;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:4px;overflow:hidden;position:relative;color:rgba(255,255,255,.9);
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
-  #info .iphotos .ph span{font-size:clamp(24px,6.6vw,32px);line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45));}
+    align-items:center;justify-content:center;gap:5px;overflow:hidden;position:relative;color:#ffc9b0;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);padding:6px;}
+  #info .iphotos .ph svg{width:72%;height:62%;color:#ffc9b0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));}
   #info .iphotos .ph em{font-size:10px;font-style:normal;letter-spacing:.18em;text-transform:uppercase;
-    color:rgba(255,255,255,.62);text-indent:.18em;}
+    color:rgba(255,200,170,.72);text-indent:.18em;}
   #info .iphotos .ph:nth-child(1){background:linear-gradient(135deg,#2a1510 0%,#5a2a1f 100%);}
   #info .iphotos .ph:nth-child(2){background:linear-gradient(135deg,#3a1a14 0%,#722f22 100%);}
   #info .iphotos .ph:nth-child(3){background:linear-gradient(135deg,#2a1510 0%,#4a2217 100%);}
-  #info .iphotos .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
-  #info .iphotos .ph.has-img span,#info .iphotos .ph.has-img em{display:none;}
-  #info .photo-note{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6f8099;margin-top:10px;
-    text-indent:.14em;}
 
   /* "The horizon" button — appears after the red-reveal has settled. Fires the CAPS-style finale:
      hard dive into Earth → white-out → mountain scene fade-in. Bottom-left, out of the globe's glow. */
@@ -221,7 +216,7 @@
 <div id="gl"></div>
 <div id="era"></div>
 <div id="reveal" class="tsh"><div class="big"></div><div class="sub"></div></div>
-<div id="info"><div class="iname"></div><div class="iphotos"></div><div class="photo-note">Photos coming soon</div><div class="iwhy"></div><div class="imeta"></div><div class="iclose">Tap the globe to close</div></div>
+<div id="info"><div class="iname"></div><div class="iphotos"></div><div class="iwhy"></div><div class="imeta"></div><div class="iclose">Tap the globe to close</div></div>
 <button id="btnList" class="tsh" type="button">The list</button>
 <div id="controls">
   <button class="cbtn" id="btnZIn" type="button" aria-label="Zoom in">+</button>
@@ -588,10 +583,65 @@
   function fadeToBlack(){ if(blacked)return; blacked=true; elBlack.classList.add('show'); }
   elBtnFin.addEventListener('pointerdown',armFinale);
   elBtnFin.addEventListener('click',armFinale);
+  // Icon library — 25 small line-art SVGs (viewBox 0 0 60 48). Each atom carries a default caption,
+  // and the region table below picks three per region so each info card shows a non-photo "sense of place."
+  const S='stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  const F='fill="currentColor"';
+  const ICONS={
+    dune:{cap:'DESERT',svg:`<circle cx="46" cy="14" r="4.5" ${F} opacity=".85"/><path d="M3 34 Q 16 22 28 30 T 57 32" ${S}/><path d="M3 41 Q 20 38 32 41 T 57 41" ${S} opacity=".5"/>`},
+    mountain:{cap:'MOUNTAINS',svg:`<path d="M4 40 L 18 18 L 28 28 L 40 12 L 56 40" ${S}/><path d="M2 42 H 58" ${S} opacity=".35"/>`},
+    snowpeak:{cap:'SNOW PEAK',svg:`<path d="M6 40 L 24 12 L 42 32 L 54 40" ${S}/><path d="M18 20 L 24 12 L 30 20 M 37 28 L 42 32 L 47 32" ${S} opacity=".65"/>`},
+    volcano:{cap:'VOLCANO',svg:`<path d="M6 40 L 24 14 L 42 40" ${S}/><path d="M20 22 L 24 14 L 28 22 M 24 14 L 22 26" ${S} opacity=".85"/><circle cx="20" cy="10" r="2" ${F} opacity=".5"/><circle cx="27" cy="6" r="1.8" ${F} opacity=".4"/>`},
+    river:{cap:'RIVER',svg:`<path d="M6 10 Q 20 20 18 30 T 30 44" ${S}/><path d="M12 10 Q 26 22 22 32 T 36 44" ${S} opacity=".55"/><path d="M48 14 Q 42 24 46 34 T 42 44" ${S} opacity=".45"/>`},
+    forest:{cap:'FOREST',svg:`<path d="M10 40 L 18 16 L 26 40 Z M 24 40 L 32 14 L 40 40 Z M 36 40 L 44 20 L 52 40 Z" ${S}/><path d="M4 42 H 56" ${S} opacity=".4"/>`},
+    jungle:{cap:'JUNGLE',svg:`<path d="M28 42 V 20" ${S}/><path d="M28 22 Q 14 18 10 10 M 28 22 Q 42 18 46 10 M 28 26 Q 18 26 12 22 M 28 26 Q 38 26 44 22 M 28 32 Q 22 36 16 36 M 28 32 Q 34 36 40 36" ${S}/>`},
+    canopy:{cap:'RAINFOREST',svg:`<path d="M4 38 Q 10 22 18 26 Q 22 16 30 22 Q 36 12 44 24 Q 52 22 56 34" ${S}/><path d="M4 42 H 56" ${S} opacity=".4"/><path d="M18 42 V 32 M 32 42 V 28 M 44 42 V 32" ${S} opacity=".55"/>`},
+    islands:{cap:'ISLANDS',svg:`<path d="M6 32 Q 14 24 24 32 Z M 26 36 Q 34 28 42 36 Z M 44 30 Q 50 24 56 30 Z" ${S}/><path d="M3 42 H 57 M 3 38 H 20 M 36 38 H 57" ${S} opacity=".45"/>`},
+    terraces:{cap:'TERRACES',svg:`<path d="M4 38 H 20 L 22 32 H 36 L 38 26 H 50 L 52 20 H 58" ${S}/><path d="M4 42 H 58" ${S} opacity=".4"/><path d="M8 38 V 42 M 24 32 V 38 M 40 26 V 32" ${S} opacity=".35"/>`},
+    mosque:{cap:'MOSQUE',svg:`<path d="M12 40 V 28 Q 12 18 30 18 Q 48 18 48 28 V 40 Z" ${S}/><path d="M30 18 V 10" ${S}/><path d="M30 10 Q 28 8 30 6 Q 32 8 30 10" ${F} opacity=".9"/><path d="M4 40 H 56" ${S} opacity=".4"/>`},
+    minaret:{cap:'MINARET',svg:`<rect x="26" y="14" width="8" height="26" ${S}/><path d="M22 14 Q 30 8 38 14" ${S}/><path d="M30 10 V 4" ${S}/><circle cx="30" cy="4" r="1.6" ${F}/><path d="M18 40 H 42" ${S} opacity=".45"/>`},
+    temple:{cap:'TEMPLE',svg:`<path d="M10 40 V 24 L 30 10 L 50 24 V 40 Z" ${S}/><path d="M24 40 V 28 H 36 V 40" ${S}/><path d="M30 10 V 4" ${S}/>`},
+    stupa:{cap:'STUPA',svg:`<path d="M14 40 Q 14 22 30 22 Q 46 22 46 40 Z" ${S}/><path d="M30 22 V 14 L 30 8" ${S}/><circle cx="30" cy="6" r="1.6" ${F}/><path d="M6 40 H 54" ${S} opacity=".4"/>`},
+    flags:{cap:'PRAYER FLAGS',svg:`<path d="M6 14 Q 30 28 54 14" ${S}/><path d="M12 18 L 12 24 L 18 22 L 18 16 Z M 22 22 L 22 28 L 28 26 L 28 20 Z M 32 23 L 32 29 L 38 27 L 38 21 Z M 42 20 L 42 26 L 48 24 L 48 18 Z" ${S}/><path d="M8 38 H 52" ${S} opacity=".4"/>`},
+    lantern:{cap:'LANTERN',svg:`<path d="M30 6 V 12" ${S}/><path d="M18 14 H 42" ${S}/><path d="M20 14 Q 16 24 20 34 L 40 34 Q 44 24 40 14 Z" ${S}/><path d="M26 34 V 40 M 30 34 V 42 M 34 34 V 40" ${S} opacity=".6"/>`},
+    textile:{cap:'TEXTILE',svg:`<rect x="8" y="8" width="44" height="32" ${S}/><path d="M8 24 L 30 8 L 52 24 L 30 40 Z" ${S} opacity=".75"/><path d="M20 24 L 30 16 L 40 24 L 30 32 Z" ${S} opacity=".55"/><circle cx="30" cy="24" r="1.4" ${F}/>`},
+    teapot:{cap:'TEA',svg:`<path d="M14 28 Q 14 18 26 18 H 38 Q 50 18 50 28 Q 50 38 38 38 H 26 Q 14 38 14 28 Z" ${S}/><path d="M50 24 L 56 20 L 56 32 L 50 30" ${S}/><path d="M30 10 Q 32 14 30 18 M 36 10 Q 38 14 36 18" ${S} opacity=".55"/>`},
+    boat:{cap:'DHOW',svg:`<path d="M6 36 Q 30 44 54 36 L 48 40 H 12 Z" ${S}/><path d="M30 36 V 10 L 48 34" ${S}/>`},
+    canoe:{cap:'CANOE',svg:`<path d="M4 32 Q 30 46 56 32 Q 50 40 30 40 Q 10 40 4 32 Z" ${S}/><path d="M22 20 V 36 M 38 16 L 42 32" ${S}/><circle cx="30" cy="22" r="2.8" ${S}/>`},
+    drum:{cap:'DRUM',svg:`<path d="M18 10 H 42 L 42 20 Q 42 24 30 24 Q 18 24 18 20 Z" ${S}/><path d="M22 20 L 18 40 L 42 40 L 38 20" ${S}/><path d="M18 10 Q 30 6 42 10" ${S} opacity=".55"/>`},
+    bird:{cap:'BIRD',svg:`<path d="M10 28 Q 24 18 34 20 L 48 10 L 44 22 L 56 24 L 42 30 L 46 42 L 30 32 Q 20 36 10 28 Z" ${S}/><circle cx="46" cy="14" r="1.2" ${F}/>`},
+    camel:{cap:'CAMEL',svg:`<path d="M10 36 V 28 Q 16 22 20 26 Q 24 16 30 24 Q 36 14 42 24 Q 46 22 50 28 L 52 20 L 54 20 L 52 30 V 36" ${S}/><path d="M14 36 V 42 M 22 36 V 42 M 40 36 V 42 M 48 36 V 42" ${S}/>`},
+    fire:{cap:'FIRE',svg:`<path d="M30 6 Q 22 16 24 24 Q 20 22 20 28 Q 20 40 30 42 Q 40 40 40 28 Q 40 22 36 24 Q 38 16 30 6 Z" ${S}/><path d="M30 20 Q 26 26 28 32 Q 32 34 32 30 Q 32 26 30 20 Z" ${F} opacity=".7"/>`},
+    bowl:{cap:'STAPLE',svg:`<path d="M8 24 Q 30 36 52 24 Q 46 42 30 42 Q 14 42 8 24 Z" ${S}/><path d="M22 14 Q 24 18 22 22 M 30 10 Q 32 14 30 18 M 38 14 Q 40 18 38 22" ${S} opacity=".55"/>`},
+  };
+  // Region → three icons. Choices sketch a "sense of place" (terrain / culture / craft) without photos of real people.
+  const REGION_ICONS={
+    'The Sahel':['dune','mosque','textile'],
+    'Horn of Africa & Sudan':['dune','camel','bowl'],
+    'The Arabian Peninsula':['dune','boat','teapot'],
+    'Iran & Afghanistan':['mountain','textile','teapot'],
+    'Pakistan & North India':['river','temple','textile'],
+    'North & Central India':['temple','textile','lantern'],
+    'East India & the Tribal Belt':['forest','drum','textile'],
+    'The Himalaya & Tibet':['snowpeak','flags','bowl'],
+    'Xinjiang & the Far Northwest':['mountain','mosque','textile'],
+    'Southwest & Inland China':['terraces','lantern','textile'],
+    'The SE Asian Highlands':['jungle','lantern','textile'],
+    'Sumatra, Java & the Sunda Islands':['volcano','boat','textile'],
+    'Eastern Indonesia & Papua':['islands','canoe','bird'],
+    'The Amazon Basin':['river','canopy','bird'],
+    'North Africa & the Sahara':['dune','minaret','lantern'],
+    'Nigeria & Central Africa':['jungle','drum','textile'],
+    'Central Asia':['mountain','textile','teapot'],
+    'Papua New Guinea':['canopy','drum','bird'],
+  };
+  const DEFAULT_ICONS=['mountain','temple','textile'];
+  function paintPhotos(rg){ const strip=elInfo.querySelector('.iphotos'); if(!strip)return;
+    const ids=(rg && REGION_ICONS[rg.name])||DEFAULT_ICONS;
+    strip.innerHTML=ids.map(id=>{ const ic=ICONS[id]||ICONS.mountain;
+      return `<div class="ph"><svg viewBox="0 0 60 48" aria-hidden="true">${ic.svg}</svg><em>${ic.cap}</em></div>`;
+    }).join(''); }
   // "The list": scrollable sheet of every unreached region. Tapping a row flies there and opens its card.
-  const PHOTO_TILES=[{emo:'🍛',cap:'Food'},{emo:'👧',cap:'People'},{emo:'🎉',cap:'Festival'}];
-  function paintPhotos(){ const strip=elInfo.querySelector('.iphotos'); if(!strip)return;
-    strip.innerHTML=PHOTO_TILES.map(t=>`<div class="ph"><span>${t.emo}</span><em>${t.cap}</em></div>`).join(''); }
   function renderList(){ if(!elRList)return;
     elRList.innerHTML=DATA.redRegions.map((r,i)=>
       `<button class="ritem" data-i="${i}" type="button">
@@ -710,7 +760,7 @@
     tmpQ.setFromAxisAngle(RIGHT,dy*0.005); globe.quaternion.premultiply(tmpQ); }
   function zoom(f){ camZtarget=clamp(camZtarget*f, camZclose*0.6, camZwide*1.7); }
   function showInfo(rg){ elInfo.querySelector('.iname').textContent=rg.name;
-    paintPhotos();                                    // 3-tile placeholder strip (Food/People/Festival)
+    paintPhotos(rg);                                  // three SVG tiles chosen from the ICONS library
     elInfo.querySelector('.iwhy').textContent=rg.why;
     elInfo.querySelector('.imeta').textContent=rg.waiting+'  ·  e.g. '+rg.peoples;
     elInfo.scrollTop=0; elInfo.classList.add('show'); elReveal.classList.add('dim'); }
