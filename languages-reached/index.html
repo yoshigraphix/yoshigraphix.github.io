@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Languages Reached</title>
+<meta name="description" content="A time-lapse of how the Scriptures spread across the world, language by language — from the ancient world to today.">
+<style>
+  @font-face{font-family:'Inter';font-weight:400;src:url('assets/Inter-Regular.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Inter';font-weight:700;src:url('assets/Inter-Bold.woff2') format('woff2');font-display:swap;}
+  @font-face{font-family:'Space Grotesk';font-weight:700;src:url('assets/SpaceGrotesk-Bold.woff2') format('woff2');font-display:swap;}
+  :root{--green:#45e08a;--green-soft:#9af0c0;--red:#ff6a5a;--ink:#eaf1ff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;background:#05070c;overflow:hidden;}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;}
+  #gl{position:fixed;inset:0;z-index:1;touch-action:none;}
+  canvas{display:block;}
+  .tsh{text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 30px rgba(0,0,0,.6);}
+
+  #era{position:fixed;top:max(4vh,env(safe-area-inset-top));left:0;right:0;z-index:10;text-align:center;
+    font-size:13px;letter-spacing:.42em;text-transform:uppercase;color:var(--green-soft);opacity:0;
+    transition:opacity 1.2s ease;pointer-events:none;text-indent:.42em;}
+  #era.show{opacity:.9;}
+
+  /* everything the viewer reads lives in ONE place: number, then language, then year */
+  #card{position:fixed;z-index:10;right:max(5vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));
+    text-align:right;pointer-events:none;opacity:0;transition:opacity 1s ease;max-width:92vw;}
+  #card.show{opacity:1;}
+  #card .count{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;line-height:.9;color:#fff;
+    font-size:clamp(58px,13vw,168px);text-shadow:0 0 44px rgba(69,224,138,.55),0 0 110px rgba(69,224,138,.28);
+    transition:transform .35s cubic-bezier(.2,1.4,.4,1);}
+  #card.pop .count{transform:scale(1.1);}
+  #card .lang{font-size:clamp(18px,4.8vw,30px);font-weight:700;color:#fff;margin-top:8px;line-height:1.08;}
+  #card .year{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:clamp(13px,3.2vw,18px);
+    color:var(--green);letter-spacing:.08em;margin-top:3px;}
+
+  /* reveal headline — upper-centre, clear of the bottom number */
+  #reveal{position:fixed;left:0;right:0;top:max(9vh,calc(env(safe-area-inset-top) + 40px));z-index:11;text-align:center;
+    padding:0 7vw;opacity:0;transition:opacity 1.6s ease;pointer-events:none;max-width:860px;margin:0 auto;}
+  #reveal.show{opacity:1;}
+  #reveal.dim{opacity:.12;}
+  #reveal .big{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:clamp(17px,4.2vw,27px);color:#fff;line-height:1.35;}
+  #reveal .sub{font-size:clamp(13px,3.2vw,17px);color:var(--red);margin-top:10px;line-height:1.45;}
+
+  /* per-light info card */
+  #info{position:fixed;left:50%;top:max(8vh,calc(env(safe-area-inset-top) + 36px));transform:translateX(-50%) translateY(-8px);
+    z-index:14;width:min(90vw,440px);background:rgba(8,13,22,.9);border:1px solid rgba(255,106,90,.4);
+    border-radius:16px;padding:20px 22px;text-align:left;opacity:0;pointer-events:none;
+    transition:opacity .45s ease,transform .45s ease;box-shadow:0 20px 60px rgba(0,0,0,.6);backdrop-filter:blur(8px);}
+  #info.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #info .iname{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:clamp(19px,4.6vw,25px);color:var(--red);
+    display:flex;align-items:center;gap:9px;}
+  #info .iname::before{content:'';width:11px;height:11px;border-radius:50%;background:var(--red);
+    box-shadow:0 0 14px var(--red);flex:none;}
+  #info .iwhy{font-size:clamp(13px,3.3vw,15px);line-height:1.55;color:#eaf1ff;margin-top:12px;}
+  #info .imeta{font-size:clamp(11px,2.8vw,12.5px);color:#9fb2c9;margin-top:13px;letter-spacing:.02em;
+    border-top:1px solid rgba(255,255,255,.1);padding-top:11px;}
+  #info .iclose{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6f8099;margin-top:12px;text-indent:.2em;}
+
+  /* hint sits bottom-LEFT, stacked above #btnFinale so they don't collide */
+  #hint{position:fixed;left:max(6vw,env(safe-area-inset-left));
+    bottom:max(10vh,calc(env(safe-area-inset-bottom) + 64px));z-index:11;
+    text-align:left;max-width:min(34vw,240px);
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#8aa0bd;opacity:0;transition:opacity 1s ease;
+    pointer-events:none;text-indent:.18em;line-height:1.5;}
+  #hint.show{opacity:.8;}
+
+  /* "Skip to the ending" / "See the unreached" — bottom-left pill, out of the globe's glow.
+     Shares the bottom-left slot with #btnFinale (they never show at the same time). */
+  #btnEnd{position:fixed;left:max(4vw,env(safe-area-inset-left));
+    bottom:max(4vh,calc(env(safe-area-inset-bottom) + 16px));
+    z-index:12;padding:9px 15px;background:rgba(10,18,30,.72);
+    border:1px solid rgba(255,106,90,.5);border-radius:999px;color:#ffd0c8;
+    font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:11px;
+    letter-spacing:.2em;text-transform:uppercase;cursor:pointer;
+    opacity:0;pointer-events:none;transition:opacity 1s ease,transform .2s ease;text-indent:.2em;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;}
+  #btnEnd.show{opacity:.95;pointer-events:auto;}
+  #btnEnd:active{transform:scale(.96);}
+
+  /* Floating zoom/spin controls — explicit UI so touch users don't need to know pinch, and so spin is
+     discoverable. Vertical stack on the right edge, mid-screen (out of the way of counter/headline). */
+  #controls{position:fixed;right:max(3vw,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:12;
+    display:flex;flex-direction:column;gap:9px;opacity:0;pointer-events:none;transition:opacity 1s ease;}
+  #controls.show{opacity:.92;pointer-events:auto;}
+  .cbtn{width:46px;height:46px;border-radius:50%;background:rgba(10,18,30,.72);border:1px solid rgba(255,255,255,.18);
+    color:#eaf1ff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+    font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;line-height:1;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-tap-highlight-color:transparent;
+    transition:background .15s,transform .12s,box-shadow .2s;}
+  .cbtn:active{background:rgba(255,255,255,.14);transform:scale(.94);}
+  .cbtn.on{color:var(--green);border-color:rgba(69,224,138,.6);box-shadow:0 0 16px rgba(69,224,138,.35);}
+  #btnSpin{font-size:18px;}
+
+  /* "The list" toggle — appears during reveal, opens a slide-up sheet with every unreached region. */
+  #btnList{position:fixed;top:max(4vh,env(safe-area-inset-top));left:max(4vw,env(safe-area-inset-left));z-index:13;
+    padding:9px 15px;background:rgba(10,18,30,.72);border:1px solid rgba(154,240,192,.35);
+    border-radius:999px;color:var(--green-soft);font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+    font-size:11px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 1s ease,transform .2s ease;
+    text-indent:.2em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;font-family:'Inter',system-ui,sans-serif;}
+  #btnList.show{opacity:.95;pointer-events:auto;}
+  #btnList:active{transform:scale(.96);}
+
+  /* Slide-up sheet listing every unreached region; tap one to locate it on the globe. */
+  #sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:linear-gradient(180deg,rgba(8,13,22,.97) 0%,rgba(5,8,14,.99) 100%);
+    border-top:1px solid rgba(255,106,90,.35);border-radius:22px 22px 0 0;
+    max-height:78vh;transform:translateY(100%);transition:transform .45s cubic-bezier(.3,.9,.3,1);
+    overflow-y:auto;padding:26px 20px max(44px,env(safe-area-inset-bottom));
+    box-shadow:0 -24px 64px rgba(0,0,0,.6);-webkit-overflow-scrolling:touch;}
+  #sheet.show{transform:translateY(0);}
+  #sheet .shdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:12px;}
+  #sheet .sh1{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:clamp(17px,4.4vw,22px);color:#fff;line-height:1.15;}
+  #sheet .sh2{font-size:clamp(11px,2.8vw,12.5px);color:var(--green-soft);letter-spacing:.14em;text-transform:uppercase;text-indent:.14em;margin-top:4px;}
+  #sheet .sclose{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+    color:#c6d1e4;font-size:22px;cursor:pointer;width:36px;height:36px;line-height:1;flex:none;
+    -webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:0;}
+  #sheet .sclose:active{color:#fff;background:rgba(255,255,255,.14);}
+  .ritem{display:block;width:100%;text-align:left;padding:13px 14px;margin:7px 0;
+    background:rgba(255,106,90,.06);border:1px solid rgba(255,106,90,.22);border-radius:12px;
+    cursor:pointer;transition:background .18s,border-color .18s,transform .15s;color:#eaf1ff;
+    -webkit-tap-highlight-color:transparent;font-family:'Inter',system-ui,sans-serif;}
+  .ritem:hover{background:rgba(255,106,90,.12);border-color:rgba(255,106,90,.42);}
+  .ritem:active{transform:scale(.99);background:rgba(255,106,90,.18);}
+  .ritem .rn{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:clamp(14px,3.8vw,16px);color:var(--red);
+    display:flex;align-items:center;gap:8px;}
+  .ritem .rn::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);flex:none;}
+  .ritem .rw{font-size:clamp(12px,3.1vw,14px);line-height:1.5;color:#c6d1e4;margin-top:6px;}
+  .ritem .rp{font-size:clamp(11px,2.7vw,12.5px);color:#8fa0b8;margin-top:5px;letter-spacing:.02em;}
+
+  /* Photo strip in the info card — three visual tiles per region: Food · People · Festival. Starts as
+     hand-styled placeholders (gradient + symbol + category label) so the layout reads before any real
+     photos land; swap each .ph's inner HTML for an <img src="..."> when real photos are curated. */
+  #info{max-height:min(80vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  #info .iphotos{display:flex;gap:7px;margin-top:14px;}
+  #info .iphotos .ph{flex:1;aspect-ratio:4/3;border-radius:10px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;overflow:hidden;position:relative;color:rgba(255,255,255,.9);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
+  #info .iphotos .ph span{font-size:clamp(24px,6.6vw,32px);line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45));}
+  #info .iphotos .ph em{font-size:10px;font-style:normal;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(255,255,255,.62);text-indent:.18em;}
+  #info .iphotos .ph:nth-child(1){background:linear-gradient(135deg,#2a1510 0%,#5a2a1f 100%);}
+  #info .iphotos .ph:nth-child(2){background:linear-gradient(135deg,#3a1a14 0%,#722f22 100%);}
+  #info .iphotos .ph:nth-child(3){background:linear-gradient(135deg,#2a1510 0%,#4a2217 100%);}
+  #info .iphotos .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  #info .iphotos .ph.has-img span,#info .iphotos .ph.has-img em{display:none;}
+  #info .photo-note{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6f8099;margin-top:10px;
+    text-indent:.14em;}
+
+  /* "The horizon" button — appears after the red-reveal has settled. Fires the CAPS-style finale:
+     hard dive into Earth → white-out → mountain scene fade-in. Bottom-left, out of the globe's glow. */
+  #btnFinale{position:fixed;left:max(4vw,env(safe-area-inset-left));
+    bottom:max(4vh,calc(env(safe-area-inset-bottom) + 16px));
+    z-index:13;padding:9px 15px;background:rgba(10,18,30,.72);
+    border:1px solid rgba(255,180,120,.5);border-radius:999px;color:#ffd9b8;
+    font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:11px;
+    letter-spacing:.2em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;
+    transition:opacity 1.2s ease,transform .2s ease;text-indent:.2em;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent;}
+  #btnFinale.show{opacity:.95;pointer-events:auto;}
+  #btnFinale:active{transform:scale(.96);}
+
+  /* White-out — sits above everything except the mountain scene; fades from 0 to 1 while camera dives. */
+  #whiteout{position:fixed;inset:0;z-index:40;background:#fff;opacity:0;pointer-events:none;
+    transition:opacity 2.1s ease-in;}
+  #whiteout.show{opacity:1;}
+
+  /* Low-poly NATURE world (knotsville-world.js natureScene — no airport, no runways, no planes).
+     Our own renderer+camera mount here; a CSS lens-flare overlay rides on top. */
+  #world{position:fixed;inset:0;z-index:41;opacity:0;pointer-events:none;overflow:hidden;
+    transition:opacity 1.8s ease;background:#1a1a2e;}
+  #world.show{opacity:1;}
+  #world canvas{display:block;width:100%!important;height:100%!important;}
+  /* Lens flare — soft warm sun glow, with chromatic specks along the sun→center axis. */
+  #flare{position:fixed;inset:0;z-index:42;opacity:0;pointer-events:none;mix-blend-mode:screen;
+    transition:opacity 2.2s ease;}
+  #flare.show{opacity:1;}
+  #flare .sun{position:absolute;left:38%;top:40%;transform:translate(-50%,-50%);
+    width:min(48vw,420px);height:min(48vw,420px);border-radius:50%;
+    background:radial-gradient(circle,#fff5d8 0%,#ffe0a4 22%,rgba(255,180,100,.55) 45%,rgba(255,150,80,.18) 70%,rgba(255,150,80,0) 85%);
+    filter:blur(3px);}
+  #flare .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(100vw,1200px);height:min(100vw,1200px);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,220,180,0) 32%,rgba(255,200,140,.12) 42%,rgba(255,180,120,0) 56%);}
+  #flare .speck1,#flare .speck2,#flare .speck3,#flare .speck4{position:absolute;border-radius:50%;filter:blur(2px);}
+  #flare .speck1{left:55%;top:52%;width:50px;height:50px;background:radial-gradient(circle,rgba(255,230,180,.55),rgba(255,230,180,0));}
+  #flare .speck2{left:60%;top:56%;width:28px;height:28px;background:radial-gradient(circle,rgba(180,220,255,.5),rgba(180,220,255,0));}
+  #flare .speck3{left:68%;top:63%;width:70px;height:70px;background:radial-gradient(circle,rgba(255,180,220,.35),rgba(255,180,220,0));}
+  #flare .speck4{left:78%;top:72%;width:38px;height:38px;background:radial-gradient(circle,rgba(255,220,160,.45),rgba(255,220,160,0));}
+
+  /* Fade-to-black when the music ends — covers EVERYTHING fast, holds. */
+  #blackout{position:fixed;inset:0;z-index:60;background:#000;opacity:0;pointer-events:none;
+    transition:opacity 1.1s ease-in;}
+  #blackout.show{opacity:1;}
+  #fcap{position:fixed;left:0;right:0;bottom:22vh;z-index:42;text-align:center;padding:0 7vw;
+    opacity:0;pointer-events:none;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.65);
+    transition:opacity 1.6s ease,transform 1.6s ease;transform:translateY(12px);}
+  #fcap.show{opacity:1;transform:translateY(0);}
+  #fcap .flead{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;
+    font-size:clamp(18px,4.8vw,30px);line-height:1.28;max-width:720px;margin:0 auto;}
+  #fcap .ftail{font-size:clamp(13px,3.2vw,16px);color:#ffd8aa;margin-top:14px;
+    letter-spacing:.18em;text-transform:uppercase;text-indent:.18em;}
+
+  #title{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:8vw;background:radial-gradient(60% 60% at 50% 45%,rgba(5,7,12,.35),rgba(5,7,12,.86) 80%);
+    transition:opacity 1.1s ease;cursor:pointer;}
+  #title.gone{opacity:0;pointer-events:none;}
+  #title .k{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700;font-size:clamp(40px,9vw,104px);line-height:.98;
+    color:#fff;letter-spacing:-.01em;text-shadow:0 0 50px rgba(69,224,138,.4);}
+  #title .sub{font-size:clamp(14px,3.4vw,20px);color:#b9c8dc;max-width:620px;margin-top:18px;line-height:1.5;}
+  #title .go{margin-top:40px;font-size:13px;letter-spacing:.34em;text-transform:uppercase;color:var(--green);
+    text-indent:.34em;animation:pulse 2.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.45;}50%{opacity:1;}}
+</style>
+</head>
+<body>
+<div id="gl"></div>
+<div id="era"></div>
+<div id="reveal" class="tsh"><div class="big"></div><div class="sub"></div></div>
+<div id="info"><div class="iname"></div><div class="iphotos"></div><div class="photo-note">Photos coming soon</div><div class="iwhy"></div><div class="imeta"></div><div class="iclose">Tap the globe to close</div></div>
+<button id="btnList" class="tsh" type="button">The list</button>
+<div id="controls">
+  <button class="cbtn" id="btnZIn" type="button" aria-label="Zoom in">+</button>
+  <button class="cbtn" id="btnZOut" type="button" aria-label="Zoom out">−</button>
+  <button class="cbtn" id="btnSpin" type="button" aria-label="Auto-rotate">↻</button>
+</div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="shdr">
+    <div><div class="sh1" id="sheetTitle">The unreached</div><div class="sh2">Where Scripture is still waiting</div></div>
+    <button class="sclose" type="button" aria-label="Close">×</button>
+  </div>
+  <div id="rlist"></div>
+</div>
+<div id="card">
+  <div class="count tsh">0</div>
+  <div class="lang tsh"></div>
+  <div class="year tsh"></div>
+</div>
+<div id="hint" class="tsh"></div>
+<button id="btnEnd" class="tsh" type="button">See the unreached →</button>
+<button id="btnFinale" type="button">The horizon ↓</button>
+<div id="whiteout"></div>
+<div id="world" aria-hidden="true"></div>
+<div id="flare" aria-hidden="true"><div class="ring"></div><div class="speck3"></div><div class="speck2"></div><div class="speck1"></div><div class="speck4"></div><div class="sun"></div></div>
+<div id="fcap"><div class="flead"></div><div class="ftail"></div></div>
+<div id="blackout"></div>
+<div id="title">
+  <div class="k"></div>
+  <div class="sub"></div>
+  <div class="go">Press to begin</div>
+</div>
+
+<script src="assets/three.js"></script>
+<script src="assets/timeline.js"></script>
+<script src="assets/countries.js"></script>
+<script src="assets/knotsville-world.js"></script>
+<script>
+(function(){
+  "use strict";
+  const T=window.THREE, DATA=window.TONGUES, M=DATA.milestones;
+  const R=100, DEG=Math.PI/180, GREEN=0x45e08a, RED=0xff6a5a;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+
+  // ---- scene ----
+  const scene=new T.Scene();
+  const camera=new T.PerspectiveCamera(45, innerWidth/innerHeight, 1, 7000);
+  const renderer=new T.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setClearColor(0x05070c,1);
+  const canvas=renderer.domElement;
+  document.getElementById('gl').appendChild(canvas);
+
+  let camZpoint=220, camZclose=320, camZwide=560, camZbloom=400, camZcur=320, camZtarget=320;
+  function fitCamera(){
+    const vF=camera.fov*DEG, hF=2*Math.atan(Math.tan(vF/2)*camera.aspect), minF=Math.min(vF,hF);
+    // margin<1 makes the globe overflow the screen edges (close surface view); >1 leaves padding.
+    camZpoint=(R*0.7)/Math.tan(minF/2);   // point phase: globe spills off the sides, see regions up close
+    camZbloom=(R*0.85)/Math.tan(minF/2);  // bloom: still overflowing, a little more context while it pans
+    camZclose=(R*1.4)/Math.tan(minF/2); camZwide=camZclose*1.3;
+  }
+
+  const amb=new T.AmbientLight(0x9fb0cc,0.16); scene.add(amb);
+  const sun=new T.DirectionalLight(0xfff2dd,0.45); sun.position.set(-1,0.35,1.1); scene.add(sun);
+  const rim=new T.DirectionalLight(0x5579a0,0.5); rim.position.set(1,-0.2,-0.6); scene.add(rim);
+
+  // ---- globe ----
+  const globe=new T.Group(); scene.add(globe);
+  const loader=new T.TextureLoader();
+  const earthMat=new T.MeshPhongMaterial({color:0x8899aa,specular:0x223344,shininess:14});
+  loader.load('assets/earth_color.jpg',t=>{t.colorSpace=T.SRGBColorSpace;earthMat.map=t;earthMat.emissiveMap=t;earthMat.emissive.set(0x707a8c);earthMat.emissiveIntensity=0.03;earthMat.color.set(0xffffff);earthMat.needsUpdate=true;});
+  loader.load('assets/earth_normal.jpg',t=>{earthMat.normalMap=t;earthMat.normalScale=new T.Vector2(0.6,0.6);earthMat.needsUpdate=true;});
+  loader.load('assets/earth_spec.jpg',t=>{earthMat.specularMap=t;earthMat.needsUpdate=true;});
+  globe.add(new T.Mesh(new T.SphereGeometry(R,96,96),earthMat));
+  const darkOvMat=new T.MeshBasicMaterial({color:0x060a12,transparent:true,opacity:0.72,depthWrite:false});
+  globe.add(new T.Mesh(new T.SphereGeometry(R*1.001,64,64), darkOvMat));
+  scene.add(new T.Mesh(new T.SphereGeometry(R*1.14,48,48), new T.MeshBasicMaterial({color:0x2b6ea0,transparent:true,opacity:0.18,side:T.BackSide,depthWrite:false})));
+
+  (function(){ const n=1400,pos=new Float32Array(n*3);
+    for(let i=0;i<n;i++){const r=1500+Math.random()*2400,u=Math.random()*2-1,th=Math.random()*Math.PI*2,s=Math.sqrt(1-u*u);
+      pos[i*3]=r*s*Math.cos(th);pos[i*3+1]=r*u;pos[i*3+2]=r*s*Math.sin(th);}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));
+    scene.add(new T.Points(g,new T.PointsMaterial({color:0x8fa6c4,size:2.2,sizeAttenuation:false,transparent:true,opacity:0.75})));
+  })();
+
+  function latLng(lat,lng,r){const phi=(90-lat)*DEG,theta=(lng+180)*DEG;
+    return new T.Vector3(-(r)*Math.sin(phi)*Math.cos(theta),(r)*Math.cos(phi),(r)*Math.sin(phi)*Math.sin(theta));}
+
+  const glowTex=(function(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+    const g=x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.3,'rgba(255,255,255,0.7)');
+    g.addColorStop(0.7,'rgba(255,255,255,0.16)');g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=g;x.fillRect(0,0,128,128);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;})();
+
+  // ---- beams ----
+  const beams=[];
+  function makeBeam(lat,lng,colorInt,H,glowS,baseOp){
+    const dir=latLng(lat,lng,1).normalize(), grp=new T.Group();
+    const beamMat=new T.MeshBasicMaterial({color:colorInt,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+    const beam=new T.Mesh(new T.CylinderGeometry(0.7,2.0,H,10,1,true),beamMat);
+    beam.position.copy(dir).multiplyScalar(R+H/2-2);
+    beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);
+    grp.add(beam);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
+    sp.material.color.setHex(colorInt); sp.position.copy(dir).multiplyScalar(R+1.2); sp.scale.set(glowS,glowS,1);
+    grp.add(sp);
+    grp.visible=false; globe.add(grp);
+    const o={grp,beam,beamMat,sp,dir,lit:false,t0:0,H,glowS,baseOp};
+    beams.push(o); return o;
+  }
+  function lightObj(o){ if(o.lit)return; o.grp.visible=true; o.lit=true; o.t0=performance.now(); }
+
+  const msBeams=M.map(m=>makeBeam(m.lat,m.lng,GREEN,52,26,0.95));
+  // ---- country borders + fills (named polygons from countries.js) ----
+  const TR=window.TR_COUNTRIES||{};
+  const llv=(lo,la,r)=>latLng(la,lo,r);    // countries store [lng,lat]
+  // borders: glowing outlines of every country, visible from the very start
+  (function borders(){ const dark=[], glow=[];
+    for(const nm in TR) for(const poly of TR[nm]) for(const ring of poly)
+      for(let i=0;i<ring.length-1;i++){ const a=ring[i],b=ring[i+1];
+        if(Math.abs(a[0]-b[0])>180) continue;                 // skip the antimeridian wrap
+        dark.push(llv(a[0],a[1],R*1.0035),llv(b[0],b[1],R*1.0035));
+        glow.push(llv(a[0],a[1],R*1.005),llv(b[0],b[1],R*1.005)); }
+    globe.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(dark),
+      new T.LineBasicMaterial({color:0x0a1a28,transparent:true,opacity:0.5})));
+    globe.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(glow),
+      new T.LineBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.6,blending:T.AdditiveBlending,depthWrite:false})));
+  })();
+  // fills: dense soft point-clouds clipped to each country's real polygon(s)
+  const fills=[];
+  function pipPoly(poly,x,y){ let inside=false;
+    for(const ring of poly){ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+      if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside; } } return inside; }
+  function cellsFor(polys,G){ const out=[];
+    for(const poly of polys){ let mnx=180,mny=90,mxx=-180,mxy=-90;
+      for(const ring of poly) for(const p of ring){ if(p[0]<mnx)mnx=p[0];if(p[0]>mxx)mxx=p[0];if(p[1]<mny)mny=p[1];if(p[1]>mxy)mxy=p[1]; }
+      if(mxx-mnx>180) continue;                               // skip a single seam-crossing polygon
+      for(let la=Math.floor(mny/G)*G; la<=mxy; la+=G)
+        for(let lo=Math.floor(mnx/G)*G; lo<=mxx; lo+=G){ const cx=lo+G/2,cy=la+G/2;
+          if(pipPoly(poly,cx,cy)) out.push([cx,cy]); } }
+    return out; }
+  function makeFill(name,colorInt,additive,target,size){ const polys=TR[name]; if(!polys)return null;
+    let cs=cellsFor(polys,1.5);
+    if(!cs.length){ const r0=polys[0][0]; let sx=0,sy=0; r0.forEach(p=>{sx+=p[0];sy+=p[1];}); cs=[[sx/r0.length,sy/r0.length]]; }
+    const pos=new Float32Array(cs.length*3);
+    cs.forEach((c,i)=>{ const v=llv(c[0],c[1],R*1.004); pos[i*3]=v.x;pos[i*3+1]=v.y;pos[i*3+2]=v.z; });
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3));
+    const m=new T.PointsMaterial({size:size,map:glowTex,transparent:true,opacity:0,depthWrite:false,
+      blending:additive?T.AdditiveBlending:T.NormalBlending,sizeAttenuation:true}); m.color.setHex(colorInt);
+    const pts=new T.Points(g,m); pts.visible=false; globe.add(pts);
+    const o={m,pts,lit:false,t0:0,target:target,fade:1.0,ph:Math.random()*6,cells:cs,beams:null,lng:cs.reduce((s,c)=>s+c[0],0)/cs.length};
+    fills.push(o); return o; }
+  function lightFill(o){ if(!o||o.lit)return; o.lit=true; o.t0=performance.now(); o.pts.visible=true;
+    if(o.beams) for(const b of o.beams) lightObj(b); }
+
+  const RED_COUNTRIES=['Western Sahara','Mauritania','Mali','Niger','Chad','Sudan','Somalia','Somaliland',
+    'Eritrea','Djibouti','Yemen','Saudi Arabia','Oman','Libya','Algeria','Afghanistan','Pakistan','Iran'];
+  const redSet=new Set(RED_COUNTRIES);
+  const greenFill={}, allGreen=[];
+  for(const nm in TR){ if(nm==='Antarctica'||redSet.has(nm)) continue;
+    const o=makeFill(nm,0x3be07a,true,0.20,6);                  // dim land tint; the bright story is the point field below
+    if(o){ greenFill[nm]=o; allGreen.push(nm); } }
+
+  // ======== THE MODERN SPREAD: one chronological field of points of light ========
+  // Each reached land-cell (already computed for the fills) becomes a point, assigned to the era it was
+  // reached (timeline.js eraRules), ordered by year, lit progressively. The counter = points shown, so
+  // what you SEE equals what the number says. ~2,490 points + the ~120 dated firsts ≈ 2,610.
+  const spool=[];
+  for(const nm of allGreen){ for(const c of greenFill[nm].cells) spool.push({lo:c[0],la:c[1],nm}); }
+  const eraRules=DATA.eraRules||[];
+  function inBoxes(bx,lo,la){ if(!bx)return true; for(const b of bx){ if(la>=b[0]&&la<=b[1]&&lo>=b[2]&&lo<=b[3])return true; } return false; }
+  function eraOf(lo,la){ for(let r=0;r<eraRules.length;r++){ if(inBoxes(eraRules[r].regions,lo,la))return r; } return Math.max(0,eraRules.length-1); }
+  function shuf(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  spool.forEach(p=>{ p.era=eraOf(p.lo,p.la); });
+  shuf(spool);
+  const baseTot=M[M.length-1].total, targetN=Math.max(0,DATA.grandTotal-baseTot);
+  const pick=[], pseen={};
+  for(const p of spool){ if(!pseen[p.nm]){ pseen[p.nm]=1; p._p=1; pick.push(p); } }      // >=1 per country, so every reached country appears
+  for(const p of spool){ if(pick.length>=targetN)break; if(!p._p){ p._p=1; pick.push(p); } }
+  if(pick.length>targetN) pick.length=targetN;
+  const eo=eraRules.map((_,i)=>i).sort((a,b)=>eraRules[a].year-eraRules[b].year);         // chronological order
+  const byEra={}; eo.forEach(i=>byEra[i]=[]); pick.forEach(p=>byEra[p.era].push(p));
+  const spread=[], eraCentroid={};
+  eo.forEach(i=>{ shuf(byEra[i]); for(const p of byEra[i]){ p.year=eraRules[i].year; spread.push(p); } });
+  eo.forEach(i=>{ const g=byEra[i]; if(!g.length){eraCentroid[i]=null;return;} let sx=0,sy=0; g.forEach(p=>{sx+=p.lo;sy+=p.la;}); eraCentroid[i]={lo:sx/g.length,la:sy/g.length}; });
+  const spreadTotal=spread.length;
+  // Every reached point is a BEAM OF LIGHT, not a dot. Thousands of real beam objects would crush a phone,
+  // so the whole field is ONE merged mesh: a "+"-shaped cross of two quads per beam (reads as a beam from any
+  // angle, no shader), with brightness baked into the vertex colours — bright green at the surface fading to
+  // black at the tip — so additive blending gives each beam its soft falloff for free. A matching point-cloud
+  // caps every tip with a star of light. Both reveal chronologically via setDrawRange, exactly as the dots did.
+  const VPB=12;                                     // vertices per beam (2 crossed quads × 6)
+  const bpos=new Float32Array(spreadTotal*VPB*3);
+  const bcol=new Float32Array(spreadTotal*VPB*3);
+  const tpos=new Float32Array(spreadTotal*3);       // glowing tip caps
+  const _bd=new T.Vector3(),_bb=new T.Vector3(),_bt=new T.Vector3(),_u1=new T.Vector3(),_x1=new T.Vector3(),_x2=new T.Vector3();
+  const _up=new T.Vector3(0,1,0),_altup=new T.Vector3(1,0,0);
+  const cB=[0.42,0.95,0.60], cT=[0,0,0];            // base (bright) → tip (adds nothing under additive = fade)
+  spread.forEach((p,i)=>{
+    _bd.copy(latLng(p.la,p.lo,1)).normalize();
+    const H=12+(i%7)*1.1;                           // gentle, deterministic height variation (12–19)
+    _bb.copy(_bd).multiplyScalar(R*1.004);
+    _bt.copy(_bd).multiplyScalar(R*1.004+H);
+    _u1.copy(Math.abs(_bd.y)>0.99?_altup:_up);
+    _x1.crossVectors(_bd,_u1).normalize();
+    _x2.crossVectors(_bd,_x1).normalize();
+    const wb=1.0, wt=0.16; let o=i*VPB*3;
+    [_x1,_x2].forEach(tan=>{
+      const bLx=_bb.x-tan.x*wb,bLy=_bb.y-tan.y*wb,bLz=_bb.z-tan.z*wb;
+      const bRx=_bb.x+tan.x*wb,bRy=_bb.y+tan.y*wb,bRz=_bb.z+tan.z*wb;
+      const tRx=_bt.x+tan.x*wt,tRy=_bt.y+tan.y*wt,tRz=_bt.z+tan.z*wt;
+      const tLx=_bt.x-tan.x*wt,tLy=_bt.y-tan.y*wt,tLz=_bt.z-tan.z*wt;
+      bpos[o]=bLx;bpos[o+1]=bLy;bpos[o+2]=bLz; bcol[o]=cB[0];bcol[o+1]=cB[1];bcol[o+2]=cB[2]; o+=3;  // tri1: bL
+      bpos[o]=bRx;bpos[o+1]=bRy;bpos[o+2]=bRz; bcol[o]=cB[0];bcol[o+1]=cB[1];bcol[o+2]=cB[2]; o+=3;  //       bR
+      bpos[o]=tRx;bpos[o+1]=tRy;bpos[o+2]=tRz; bcol[o]=cT[0];bcol[o+1]=cT[1];bcol[o+2]=cT[2]; o+=3;  //       tR
+      bpos[o]=bLx;bpos[o+1]=bLy;bpos[o+2]=bLz; bcol[o]=cB[0];bcol[o+1]=cB[1];bcol[o+2]=cB[2]; o+=3;  // tri2: bL
+      bpos[o]=tRx;bpos[o+1]=tRy;bpos[o+2]=tRz; bcol[o]=cT[0];bcol[o+1]=cT[1];bcol[o+2]=cT[2]; o+=3;  //       tR
+      bpos[o]=tLx;bpos[o+1]=tLy;bpos[o+2]=tLz; bcol[o]=cT[0];bcol[o+1]=cT[1];bcol[o+2]=cT[2]; o+=3;  //       tL
+    });
+    tpos[i*3]=_bt.x; tpos[i*3+1]=_bt.y; tpos[i*3+2]=_bt.z;
+  });
+  const sgeo=new T.BufferGeometry();
+  sgeo.setAttribute('position',new T.BufferAttribute(bpos,3));
+  sgeo.setAttribute('color',new T.BufferAttribute(bcol,3));
+  sgeo.setDrawRange(0,0);
+  const smat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+  const spreadPts=new T.Mesh(sgeo,smat); spreadPts.frustumCulled=false; globe.add(spreadPts);
+  const tgeo=new T.BufferGeometry(); tgeo.setAttribute('position',new T.BufferAttribute(tpos,3)); tgeo.setDrawRange(0,0);
+  const tmat=new T.PointsMaterial({size:5,map:glowTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,sizeAttenuation:true}); tmat.color.setHex(0x8affb0);
+  const spreadTips=new T.Points(tgeo,tmat); spreadTips.frustumCulled=false; globe.add(spreadTips);
+  // equal time per era so the YEAR climbs steadily, whatever each era's point count
+  const eraBounds=[]; { let idx=0; eo.forEach(i=>{ const n=byEra[i].length; eraBounds.push({i,start:idx,n,year:eraRules[i].year}); idx+=n; }); }
+  const nEras=Math.max(1,eraBounds.length);
+  let spreadShown=0, curEra=-1;
+  const redFill={}; RED_COUNTRIES.forEach(nm=>{ const o=makeFill(nm,0xff5a4a,false,0.88,6); if(o)redFill[nm]=o; });
+  function lightCountries(names){ for(const nm of (names||[])) lightFill(greenFill[nm]); }
+  let bloomI=0;
+
+  // red scatter — each point remembers which region (and its "why") it came from.
+  // Land-mask every point (reject the open sea) so island regions don't scatter beams into water.
+  function isLand(lng,lat){ for(const nm in TR){ if(nm==='Antarctica')continue; for(const poly of TR[nm]) if(pipPoly(poly,lng,lat)) return true; } return false; }
+  const redPts=[]; DATA.redRegions.forEach(rg=>{ for(let k=0;k<rg.n;k++){
+    let lat,lng,tries=0;
+    do{ lat=rg.la[0]+Math.random()*(rg.la[1]-rg.la[0]); lng=rg.lo[0]+Math.random()*(rg.lo[1]-rg.lo[0]); } while(!isLand(lng,lat) && ++tries<50);
+    redPts.push({lat,lng,region:rg}); }});
+  const redScatter=redPts.map(p=>makeBeam(p.lat,p.lng,RED,42,22,0.98));  // taller+brighter than green, so unreached reads at a glance even over a green country
+  const redHits=[];
+  redScatter.forEach((o,i)=>{ const hs=new T.Mesh(new T.SphereGeometry(8,10,10), new T.MeshBasicMaterial({visible:false}));
+    hs.position.copy(o.dir).multiplyScalar(R+3); hs.userData.region=redPts[i].region; o.grp.add(hs); redHits.push(hs); });
+
+  // ---- rotation ----
+  // Face a point toward the camera while KEEPING THE NORTH POLE UP (the familiar globe view):
+  // build a look-rotation from local(point,north) → world(front,up) instead of a minimal rotation,
+  // which otherwise leaves the roll arbitrary (continents came out sideways). FRONT = gentle tilt.
+  const FRONT=new T.Vector3(0,0.34,0.94).normalize();   // ~20° bird's-eye above the equator
+  const WUP=new T.Vector3(0,1,0), LUP=new T.Vector3(0,1,0);
+  const _d=new T.Vector3(),_r=new T.Vector3(),_u=new T.Vector3(),_lr=new T.Vector3(),_lu=new T.Vector3();
+  const _S=new T.Matrix4(),_TT=new T.Matrix4(),_MM=new T.Matrix4();
+  let qTarget=new T.Quaternion();
+  function spinToLatLng(lat,lng){
+    _d.copy(latLng(lat,lng,1)).normalize();
+    _r.crossVectors(WUP,FRONT); if(_r.lengthSq()<1e-6)_r.set(1,0,0); _r.normalize();
+    _u.crossVectors(FRONT,_r).normalize(); _TT.makeBasis(_r,_u,FRONT);
+    _lr.crossVectors(LUP,_d); if(_lr.lengthSq()<1e-6)_lr.set(1,0,0); _lr.normalize();
+    _lu.crossVectors(_d,_lr).normalize(); _S.makeBasis(_lr,_lu,_d); _S.transpose();
+    _MM.multiplyMatrices(_TT,_S); qTarget.setFromRotationMatrix(_MM);
+  }
+  function spinTo(i){ spinToLatLng(M[i].lat,M[i].lng); }
+  spinToLatLng(M[0].lat,M[0].lng); globe.quaternion.copy(qTarget);
+
+  // ---- HUD ----
+  const $=s=>document.querySelector(s);
+  const elEra=$('#era'),
+        elCard=$('#card'),elCount=elCard.querySelector('.count'),elLang=elCard.querySelector('.lang'),elYear=elCard.querySelector('.year'),
+        elTitle=$('#title'),elReveal=$('#reveal'),elInfo=$('#info'),elHint=$('#hint'),elBtn=$('#btnEnd'),
+        elBtnList=$('#btnList'),elSheet=$('#sheet'),elRList=$('#rlist'),
+        elCtrls=$('#controls'),elZIn=$('#btnZIn'),elZOut=$('#btnZOut'),elSpin=$('#btnSpin'),
+        elBtnFin=$('#btnFinale'),elWhite=$('#whiteout'),elWorld=$('#world'),elFcap=$('#fcap'),
+        elFlare=$('#flare'),elBlack=$('#blackout');
+  // Floating controls: +/− always set userControl=true so the cinematic dive hands over to the viewer.
+  // Spin toggle slowly rotates the globe; turning it off returns control; it's a no-op during cinematic.
+  let autoSpin=false;
+  elZIn .addEventListener('click',(e)=>{ e.stopPropagation(); userControl=true; zoom(0.82); });
+  elZOut.addEventListener('click',(e)=>{ e.stopPropagation(); userControl=true; zoom(1.22); });
+  elSpin.addEventListener('click',(e)=>{ e.stopPropagation(); autoSpin=!autoSpin; elSpin.classList.toggle('on',autoSpin);
+    if(autoSpin) userControl=true; });
+  // Reveal arming button. stopPropagation so the globe doesn't also eat the tap as a drag/zoom start.
+  // The button is visible from the start, so a viewer can skip straight to the ending at any time;
+  // when they press it mid-flow, fastForward() instantly lights every milestone + the full modern
+  // spread and advances the clock past bloomEnd, so the dive-in reveal fires on the very next frame.
+  function fastForward(){
+    for(let i=lastIdx+1;i<nP;i++){ lightObj(msBeams[i]); lightCountries(DATA.countriesByMilestone&&DATA.countriesByMilestone[i]); }
+    lastIdx=nP-1;
+    for(const nm in greenFill){ const o=greenFill[nm]; if(o&&!o.lit) lightFill(o); }
+    sgeo.setDrawRange(0,spreadTotal*VPB); tgeo.setDrawRange(0,spreadTotal); spreadShown=spreadTotal;
+    smat.opacity=0.98; tmat.opacity=0.88;
+    setCount(DATA.grandTotal); elLang.textContent='have the Scriptures'; elYear.textContent='Today';
+    if(started && startT) startT=performance.now()-(revealT*1000+100);   // jump past bloomEnd so phase=reveal next frame
+    exploreSet=true; bloomSet=true;                                      // skip the explore pause
+  }
+  function armReveal(e){ if(e){e.stopPropagation(); e.preventDefault();} if(revealArmed)return;
+    if(!started) return;                                                 // title screen hasn't been tapped yet
+    revealArmed=true; userControl=false;                                 // take the camera back for the cinematic
+    elBtn.classList.remove('show'); elHint.classList.remove('show');
+    if(!exploreSet) fastForward();                                       // pressed before bloom finished → skip ahead
+  }
+  elBtn.addEventListener('pointerdown',armReveal);
+  elBtn.addEventListener('click',armReveal);
+  // CAPS-style finale. Camera dives hard into Earth, the screen whites out, then the real low-poly
+  // world (SR2X_WORLD from CAPS' knotsville-world.js) fades up with the ending music swapping in.
+  function armFinale(e){ if(e){e.stopPropagation(); e.preventDefault();} if(finaleArmed)return;
+    if(!started) return;
+    if(!revealArmed) armReveal();                                       // if pressed early, chain the reveal first
+    finaleArmed=true; userControl=false; finaleStartT=performance.now(); finaleCamZFrom=camZcur;
+    elBtnFin.classList.remove('show'); elBtnList.classList.remove('show'); elHint.classList.remove('show');
+    elReveal.classList.add('dim');                                      // the globe text steps back as we dive
+    setTimeout(()=>elWhite.classList.add('show'),400);                  // start the white-out shortly after the dive begins
+    startEndingMusic();                                                 // cross-fade opening → ending music
+    elFcap.querySelector('.flead').textContent = (DATA.finaleLead || 'For every tongue, every tribe, every nation.');
+    elFcap.querySelector('.ftail').textContent = (DATA.finaleTail || 'The work is not finished.');
+  }
+  // NATURE finale world. Uses SR2X_WORLD.natureScene() — pure Smoky Mountains, forests, sunset sky,
+  // drifting clouds. No airport, no runways, no planes. Our own renderer+camera so we aren't tied to
+  // the airport mount()'s shot system. Camera sits low in a meadow looking north into the sun.
+  let worldMounted=false, wR=null, wCam=null, wScene=null, wWorld=null, wStart=0;
+  function mountLowPolyWorld(){
+    if(worldMounted||!window.SR2X_WORLD||!window.SR2X_WORLD.natureScene) return;
+    worldMounted=true;
+    try{
+      wR=new T.WebGLRenderer({antialias:true,alpha:false});
+      wR.setPixelRatio(Math.min(devicePixelRatio||1,2));
+      wR.setSize(innerWidth,innerHeight);
+      wR.setClearColor(0x1a1a2e,1);
+      elWorld.appendChild(wR.domElement);
+      wCam=new T.PerspectiveCamera(42, innerWidth/innerHeight, 1, 7000);
+      wCam.position.set(0, 42, 520);                                                      // low above the meadow, looking north
+      wCam.lookAt(0, 140, -1200);                                                         // up into the ridgeline + sun
+      wWorld=window.SR2X_WORLD.natureScene({seed:71});
+      wScene=wWorld.scene;
+      wStart=performance.now();
+      const wResize=()=>{ if(!wR||!wCam)return; wCam.aspect=innerWidth/innerHeight;
+        wCam.updateProjectionMatrix(); wR.setSize(innerWidth,innerHeight); };
+      addEventListener('resize',wResize);
+      (function tick(){ if(!wR)return; requestAnimationFrame(tick);
+        const t=(performance.now()-wStart)/1000;
+        if(wWorld.update) wWorld.update(t);
+        // slow, almost imperceptible drift: lean the camera very slightly for life
+        const sw=Math.sin(t*0.08)*8;
+        wCam.position.x=sw; wCam.lookAt(sw*0.3, 140, -1200);
+        wR.render(wScene,wCam);
+      })();
+      // Lens flare: pure CSS overlay anchored at the sun direction. natureScene puts the sun at
+      // SUNDIR=(-0.16, 0.14, -1) (upper-left of frame from a forward-looking camera).
+      setTimeout(()=>elFlare.classList.add('show'),400);
+    }catch(e){ worldMounted=false; }
+  }
+
+  // Fade to black when the ending music finishes. Primary: BufferSource.onended (fires on natural
+  // completion). Fallback: a timer set to the known buffer duration. Fires once.
+  let blacked=false;
+  function fadeToBlack(){ if(blacked)return; blacked=true; elBlack.classList.add('show'); }
+  elBtnFin.addEventListener('pointerdown',armFinale);
+  elBtnFin.addEventListener('click',armFinale);
+  // "The list": scrollable sheet of every unreached region. Tapping a row flies there and opens its card.
+  const PHOTO_TILES=[{emo:'🍛',cap:'Food'},{emo:'👧',cap:'People'},{emo:'🎉',cap:'Festival'}];
+  function paintPhotos(){ const strip=elInfo.querySelector('.iphotos'); if(!strip)return;
+    strip.innerHTML=PHOTO_TILES.map(t=>`<div class="ph"><span>${t.emo}</span><em>${t.cap}</em></div>`).join(''); }
+  function renderList(){ if(!elRList)return;
+    elRList.innerHTML=DATA.redRegions.map((r,i)=>
+      `<button class="ritem" data-i="${i}" type="button">
+         <div class="rn">${r.name}</div>
+         <div class="rw">${r.why}</div>
+         <div class="rp">${r.waiting} &nbsp;·&nbsp; e.g. ${r.peoples}</div>
+       </button>`).join('');
+    elRList.querySelectorAll('.ritem').forEach(b=>{
+      b.addEventListener('click',()=>{ const r=DATA.redRegions[+b.dataset.i];
+        const la=(r.la[0]+r.la[1])/2, lo=(r.lo[0]+r.lo[1])/2;
+        closeSheet(); userControl=false; spinToLatLng(la,lo); showInfo(r); }); }); }
+  function openSheet(){ elSheet.classList.add('show'); }
+  function closeSheet(){ elSheet.classList.remove('show'); }
+  elBtnList.addEventListener('click',(e)=>{ e.stopPropagation(); openSheet(); });
+  elSheet.querySelector('.sclose').addEventListener('click',(e)=>{ e.stopPropagation(); closeSheet(); });
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&elSheet.classList.contains('show')) closeSheet(); });
+  renderList();
+  elTitle.querySelector('.k').textContent=DATA.title;
+  elTitle.querySelector('.sub').textContent=DATA.subtitle;
+  elEra.textContent=DATA.era1;
+  const fmt=n=>Math.round(n).toLocaleString('en-US');
+  function setCount(n){elCount.textContent=fmt(n);}
+  function pointHUD(i){const m=M[i];setCount(m.total);elLang.textContent=m.lang;elYear.textContent=m.when;
+    elCard.classList.add('show','pop');setTimeout(()=>elCard.classList.remove('pop'),360);}
+
+  // ---- schedule (seconds) ----
+  const nP=M.length, P0=1.2, GAP=1.45;
+  const pointsEnd=P0+nP*GAP, bloomStart=pointsEnd+0.8, revealT=57.0;
+  // Phases: title → point → bloom → explore → reveal. Bloom ends at revealT with all green beams up;
+  // the viewer is then free to drag the lit globe (music carries the moment) until THEY tap the button,
+  // which cues a cinematic dive-in toward the unreached belt — the camera zooms in close while red beams
+  // rise and the closing headline fades up.
+  let phase='title', started=false, startT=0, lastIdx=-1, bloomSet=false, exploreSet=false, revealSet=false;
+  let revealArmed=false, revealStartT=0, camZFrom=0;
+  let finaleArmed=false, finaleStartT=0, finaleCamZFrom=0, finaleShown=false;
+  let redLit=0, userControl=false;
+  let brightCur=0.1;
+  function applyBright(b){ amb.intensity=lerp(0.16,1.32,b); sun.intensity=lerp(0.45,1.5,b);
+    if(earthMat) earthMat.emissiveIntensity=lerp(0.03,0.6,b); darkOvMat.opacity=lerp(0.72,0.0,b); }
+
+  // ---- audio ----
+  // Robust playback for a sandboxed artifact iframe AND iOS. Preferred path: fetch → decodeAudioData →
+  // BufferSource through a GainNode. A DECODED buffer source plays reliably and also bypasses the iOS
+  // hardware silent switch — unlike createMediaElementSource, which is silent on iOS WebKit and was the bug
+  // (play() resolved but no sound came out). The AudioContext is resumed inside the tap gesture, which iOS
+  // requires. If fetch/decode isn't available, fall back to a plain <audio> element (honours the silent
+  // switch, but at least makes sound on desktop/Android).
+  // Two tracks: the opening music.mp3 (plays from begin), and ending-music.mp3 (plays on finale).
+  // When the finale fires, the opening gain ramps down over ~2s while the ending gain ramps up —
+  // so the transition is audible even if the user has silent switch on (decoded buffer bypasses it).
+  let actx=null, openGain=null, openSrc=null, endGain=null, endSrc=null, endBuf=null;
+  let musicEl=null, endEl=null, musicOn=false;
+  function playElementFallback(){ if(musicEl)return; try{
+    musicEl=new Audio('assets/music.mp3'); musicEl.preload='auto';
+    const p=musicEl.play(); if(p&&p.then) p.then(()=>{},()=>{     // autoplay blocked: retry on next touch
+      const retry=()=>{ if(musicEl) musicEl.play().catch(()=>{}); };
+      addEventListener('pointerdown',retry,{once:true}); addEventListener('touchstart',retry,{once:true}); });
+  }catch(e){} }
+  function startMusic(){ if(musicOn)return; musicOn=true;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC||!window.fetch){ playElementFallback(); return; }
+    try{
+      actx=new AC();
+      if(actx.state==='suspended') actx.resume();                // MUST run inside the gesture (it does)
+      fetch('assets/music.mp3').then(r=>r.arrayBuffer())
+        .then(b=>new Promise((res,rej)=>actx.decodeAudioData(b,res,rej)))   // callback form: old-WebKit safe
+        .then(buf=>{ openSrc=actx.createBufferSource(); openSrc.buffer=buf;
+          openGain=actx.createGain(); const t0=actx.currentTime;
+          openGain.gain.setValueAtTime(0.0001,t0); openGain.gain.exponentialRampToValueAtTime(0.92,t0+1.6);
+          openSrc.connect(openGain); openGain.connect(actx.destination); openSrc.start(0); })
+        .catch(()=>playElementFallback());
+      // Pre-decode the ending track now so the crossfade is instant when the user taps the horizon.
+      fetch('assets/ending-music.mp3').then(r=>r.arrayBuffer())
+        .then(b=>new Promise((res,rej)=>actx.decodeAudioData(b,res,rej)))
+        .then(buf=>{ endBuf=buf; }).catch(()=>{});
+    }catch(e){ playElementFallback(); }
+  }
+  // Finale cross-fade. Ramp the opening down and the ending up over ~2s. If the WebAudio path isn't
+  // available at all, fall back to a plain <audio> element (honours iOS silent switch).
+  function startEndingMusic(){
+    if(actx && endBuf){
+      try{ endSrc=actx.createBufferSource(); endSrc.buffer=endBuf;
+        endGain=actx.createGain(); const t0=actx.currentTime, FADE=2.0;
+        endGain.gain.setValueAtTime(0.0001,t0);
+        endGain.gain.exponentialRampToValueAtTime(0.95,t0+FADE);
+        endSrc.connect(endGain); endGain.connect(actx.destination); endSrc.start(0);
+        endSrc.onended=fadeToBlack;                                                       // natural end → fade to black
+        // Safety: if onended doesn't fire for any reason, use the buffer duration as a timer.
+        setTimeout(fadeToBlack, (endBuf.duration||45)*1000 + 300);
+        if(openGain){ try{ openGain.gain.cancelScheduledValues(t0);
+          openGain.gain.setValueAtTime(openGain.gain.value||0.9,t0);
+          openGain.gain.exponentialRampToValueAtTime(0.0001,t0+FADE); }catch(e){} }
+        return; }catch(e){}
+    }
+    try{ if(musicEl){ const start=musicEl.volume, step=start/20; let i=0;
+      const iv=setInterval(()=>{ i++; try{musicEl.volume=Math.max(0,start-step*i);}catch(e){} if(i>=20){clearInterval(iv); try{musicEl.pause();}catch(e){}} },100); }
+      endEl=new Audio('assets/ending-music.mp3'); endEl.volume=0.05; endEl.play().catch(()=>{});
+      endEl.addEventListener('ended',fadeToBlack);
+      let j=0; const iv2=setInterval(()=>{ j++; try{endEl.volume=Math.min(1,0.05+0.05*j);}catch(e){} if(j>=20)clearInterval(iv2); },100);
+    }catch(e){}
+  }
+
+  function begin(){ if(started)return; started=true; startT=performance.now();
+    elTitle.classList.add('gone'); setTimeout(()=>{if(elTitle.parentNode)elTitle.remove();},1200);
+    elEra.classList.add('show'); startMusic();
+    // Expose the end button + the right-edge controls from the start, so the viewer can skip to the ending
+    // or zoom/spin at any time. The hint reassures them this is the fast-forward.
+    setTimeout(()=>{ elBtn.textContent='Skip to the ending →'; elBtn.classList.add('show'); },1800);
+    setTimeout(()=>elCtrls.classList.add('show'),1800); }
+  elTitle.addEventListener('pointerdown',begin);
+  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();begin();} });
+
+  // ---- interaction (active once we reach the reveal) ----
+  const UP=new T.Vector3(0,1,0), RIGHT=new T.Vector3(1,0,0), ray=new T.Raycaster(), tmpQ=new T.Quaternion();
+  function rotateGlobe(dx,dy){ tmpQ.setFromAxisAngle(UP,dx*0.005); globe.quaternion.premultiply(tmpQ);
+    tmpQ.setFromAxisAngle(RIGHT,dy*0.005); globe.quaternion.premultiply(tmpQ); }
+  function zoom(f){ camZtarget=clamp(camZtarget*f, camZclose*0.6, camZwide*1.7); }
+  function showInfo(rg){ elInfo.querySelector('.iname').textContent=rg.name;
+    paintPhotos();                                    // 3-tile placeholder strip (Food/People/Festival)
+    elInfo.querySelector('.iwhy').textContent=rg.why;
+    elInfo.querySelector('.imeta').textContent=rg.waiting+'  ·  e.g. '+rg.peoples;
+    elInfo.scrollTop=0; elInfo.classList.add('show'); elReveal.classList.add('dim'); }
+  function closeInfo(){ elInfo.classList.remove('show'); elReveal.classList.remove('dim'); }
+  function tapAt(cx,cy){ const r=canvas.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2(((cx-r.left)/r.width)*2-1, -((cy-r.top)/r.height)*2+1), camera);
+    const h=ray.intersectObjects(redHits,false); if(h.length){ showInfo(h[0].object.userData.region); } else { closeInfo(); } }
+
+  const ptrs=new Map(); let moved=0, pinchD=0;
+  const isInteractive=()=>phase==='reveal'||phase==='explore';     // drag works on both the final lit globe AND after the zoom reveal
+  function pdist(){const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+  canvas.addEventListener('pointerdown',e=>{ if(!isInteractive())return; try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(ptrs.size===1)moved=0; if(ptrs.size===2)pinchD=pdist(); });
+  canvas.addEventListener('pointermove',e=>{ if(!isInteractive())return; const p=ptrs.get(e.pointerId); if(!p)return;
+    const px=p.x,py=p.y; p.x=e.clientX; p.y=e.clientY;
+    if(ptrs.size===1){ const dx=e.clientX-px,dy=e.clientY-py; moved+=Math.abs(dx)+Math.abs(dy); userControl=true; rotateGlobe(dx,dy); }
+    else if(ptrs.size>=2){ const d=pdist(); if(pinchD){ userControl=true; zoom(pinchD/d); } pinchD=d; } });
+  function endPtr(e){ const had=ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+    if(phase==='reveal'&&had&&ptrs.size===0&&moved<9){ tapAt(e.clientX,e.clientY); } pinchD=0; }   // tap-to-learn stays reveal-only (reds aren't lit before)
+  canvas.addEventListener('pointerup',endPtr); canvas.addEventListener('pointercancel',endPtr);
+  canvas.addEventListener('wheel',e=>{ if(!isInteractive())return; e.preventDefault(); userControl=true; zoom(1+e.deltaY*0.0012); },{passive:false});
+
+  // ---- render loop ----
+  function animate(){
+    requestAnimationFrame(animate);
+    const t=performance.now();
+    let tb=0.1;
+    if(!started){ globe.rotateY(0.0007); qTarget.copy(globe.quaternion); }
+    else {
+      const el=(t-startT)/1000;
+      if(el<pointsEnd){ phase='point';
+        if(el>=P0){ const idx=clamp(Math.floor((el-P0)/GAP),0,nP-1);
+          if(idx!==lastIdx){ lastIdx=idx; spinTo(idx); lightObj(msBeams[idx]); lightCountries(DATA.countriesByMilestone&&DATA.countriesByMilestone[idx]); pointHUD(idx); } }
+        globe.quaternion.slerp(qTarget,0.12); camZtarget=camZpoint; tb=0.08+0.17*clamp(el/pointsEnd,0,1);
+      } else if(el<revealT){ phase='bloom';
+        if(!bloomSet){ bloomSet=true; elEra.textContent=DATA.era2; }
+        const p=clamp((el-bloomStart)/(revealT-bloomStart),0,1), e=smooth(p);
+        const fe=p*nEras, ei=Math.min(nEras-1,Math.floor(fe)), ff=fe-ei, eb=eraBounds[ei];
+        const want=Math.min(spreadTotal, Math.floor(eb.start+ff*eb.n));
+        if(ei!==curEra){ curEra=ei; const c=eraCentroid[eb.i]; if(c) spinToLatLng(c.la,c.lo); }
+        if(want>spreadShown){ for(let i=spreadShown;i<want;i++){ const o=greenFill[spread[i].nm]; if(o&&!o.lit) lightFill(o); }
+          spreadShown=want; sgeo.setDrawRange(0,spreadShown*VPB); tgeo.setDrawRange(0,spreadShown); }
+        smat.opacity+=(0.98-smat.opacity)*0.06; tmat.opacity=smat.opacity*0.9;
+        globe.quaternion.slerp(qTarget,0.05); camZtarget=camZbloom; tb=0.25+0.4*e;
+        setCount(lerp(baseTot, DATA.grandTotal, spreadTotal?spreadShown/spreadTotal:1));
+        elLang.textContent='Translated into';
+        elYear.textContent='c. '+eb.year;
+      } else if(!revealArmed){ phase='explore'; tb=1.0;
+        // Modern spread finished naturally — settle the globe, light everything that should be green.
+        // The button was already shown at begin(); we just relabel it now that "skip ahead" is "see the end".
+        if(!exploreSet){ exploreSet=true; camZtarget=camZwide; spinToLatLng(16,50);        // pull back for the overview
+          sgeo.setDrawRange(0,spreadTotal*VPB); tgeo.setDrawRange(0,spreadTotal); spreadShown=spreadTotal; smat.opacity=0.98; tmat.opacity=0.88;
+          for(const nm in greenFill){ const o=greenFill[nm]; if(o&&!o.lit) lightFill(o); }
+          setCount(DATA.grandTotal); elLang.textContent='have the Scriptures'; elYear.textContent='Today';
+          elBtn.textContent='See the unreached →';                                         // relabel for the ready-to-dive moment
+          elHint.textContent='Drag to explore'; setTimeout(()=>elHint.classList.add('show'),1200); }
+        if(autoSpin){ globe.rotateY(0.0025); qTarget.copy(globe.quaternion); }
+        else if(!userControl) globe.quaternion.slerp(qTarget,0.045);
+      } else { phase='reveal'; tb=1.0;
+        // CINEMATIC DIVE: camera eases from wherever it is down to a close surface view over ~3.5s, while red
+        // fills + beams rise and the closing headline fades up. Ease-in-out so it accelerates then settles.
+        if(!revealSet){ revealSet=true; revealStartT=performance.now(); camZFrom=camZcur;
+          spinToLatLng(14,48);                                                             // aim at the heart of the unreached belt (Arabia/Horn)
+          for(const nm in redFill) lightFill(redFill[nm]);
+          elReveal.querySelector('.big').textContent=DATA.revealLine;
+          elReveal.querySelector('.sub').textContent=DATA.revealSub;
+          setTimeout(()=>elReveal.classList.add('show'),2400);                             // headline fades up as the camera settles
+          setTimeout(()=>elBtnList.classList.add('show'),3000);                             // list of unreached regions becomes available
+          setTimeout(()=>{ elHint.textContent='Drag · tap a red area'; elHint.classList.add('show'); },3600);
+          setTimeout(()=>elBtnFin.classList.add('show'),4200); }                             // then the CAPS-style finale becomes available
+        const rz=clamp((performance.now()-revealStartT)/3500,0,1);
+        if(!finaleArmed && !userControl && rz<1){                                          // dive-in: time-based ease-in-out
+          const ez=rz<0.5?2*rz*rz:1-Math.pow(-2*rz+2,2)/2;
+          camZcur=lerp(camZFrom,camZpoint*0.78,ez);
+          camZtarget=camZcur;                                                              // hand off to the usual smoothing after
+        }
+        const wantR=Math.floor(smooth(rz)*redScatter.length);
+        while(redLit<wantR){ lightObj(redScatter[redLit]); redLit++; }
+        // FINALE dive: once the user presses "The horizon", push the camera HARD into Earth's surface
+        // over ~2.4s (ease-in), while the white overlay fades in on its own CSS transition. When the
+        // camera has crashed through, bring up the mountain scene and leave it holding.
+        if(finaleArmed){
+          const fz=clamp((performance.now()-finaleStartT)/2400,0,1);
+          const fez=fz*fz;                                                                 // ease-in: slow start, fast crash
+          camZcur=lerp(finaleCamZFrom, R*0.18, fez);                                       // dive right through the surface
+          camZtarget=camZcur;
+          globe.rotateY(0.006);                                                            // a little spin during the fall
+          qTarget.copy(globe.quaternion);
+          if(!finaleShown && fz>=1){ finaleShown=true;
+            mountLowPolyWorld();                                                            // fire up SR2X_WORLD
+            setTimeout(()=>elWorld.classList.add('show'),200);                              // fade the world up
+            setTimeout(()=>elFcap.classList.add('show'),1600); }                            // then the closing text
+        } else if(autoSpin){ globe.rotateY(0.0025); qTarget.copy(globe.quaternion); }
+        else if(!userControl) globe.quaternion.slerp(qTarget,0.05);
+      }
+    }
+    brightCur+=(tb-brightCur)*0.05; applyBright(brightCur);
+    camZcur+=(camZtarget-camZcur)*0.04; camera.position.set(0,0,camZcur); camera.lookAt(0,0,0);
+    for(const o of fills){ if(!o.lit)continue; const age=(t-o.t0)/1000, e=Math.min(age/o.fade,1);
+      const flash=1+1.5*Math.exp(-age*3.2);                       // bright pop the moment it lights
+      o.m.opacity=Math.min(1,o.target*e*flash*(0.9+0.1*Math.sin(t*0.002+o.ph))); }
+    for(const b of beams){ if(!b.lit)continue;
+      const age=(t-b.t0)/1000, e=1-Math.pow(1-Math.min(age/0.5,1),3);
+      b.beam.scale.set(1,e,1);
+      b.beamMat.opacity=b.baseOp*e*(0.82+0.18*Math.sin(t*0.004+b.dir.x*7));
+      b.sp.material.opacity=(b.baseOp*0.6)*e*(0.75+0.25*Math.sin(t*0.005+b.dir.y*5));
+      const s=b.glowS*(0.6+0.4*e); b.sp.scale.set(s,s,1);
+    }
+    renderer.render(scene,camera);
+  }
+  fitCamera(); camZcur=camZtarget=camZclose; animate();
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);fitCamera();});
+})();
+</script>
+</body>
+</html>
