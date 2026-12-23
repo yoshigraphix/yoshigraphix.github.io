@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pinball Portal — ピンボール・ポータル</title>
+<meta name="description" content="A personal pinball game launcher for Android. Ten emulated pinball games with stylized cover art, Japanese and English titles, and one-tap launch into open-source emulators.">
+<meta name="theme-color" content="#0a0e18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e18;
+  --bg2:#141c2e;
+  --card:rgba(20,28,46,.6);
+  --card-hover:rgba(28,38,58,.8);
+  --ink:#e8dfc8;
+  --ink-dim:#8c8470;
+  --accent:#d4a056;
+  --accent-bright:#ffc373;
+  --rule:rgba(212,160,86,.2);
+  --glow:rgba(212,160,86,.25);
+  --red:#d85a4a;
+  --green:#5ab87a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+body{
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(212,160,86,.08) 0%, transparent 60%),
+    radial-gradient(ellipse at top, var(--bg2) 0%, var(--bg) 60%);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  line-height:1.5;
+}
+.jp{font-family:'Noto Serif JP',serif}
+
+header{
+  text-align:center;
+  padding:40px 20px 32px;
+  border-bottom:1px solid var(--rule);
+  position:relative;
+}
+.flipper-icon{display:inline-block;margin-bottom:16px;filter:drop-shadow(0 0 12px var(--glow))}
+header h1{
+  font-weight:800;
+  font-size:clamp(22px,5vw,32px);
+  letter-spacing:.3em;
+  color:var(--accent-bright);
+  text-transform:uppercase;
+  margin-bottom:8px;
+  text-indent:.3em;
+}
+header .ja{
+  font-family:'Noto Serif JP',serif;
+  font-weight:500;
+  font-size:13px;
+  color:var(--ink-dim);
+  letter-spacing:.3em;
+}
+.header-sub{
+  font-size:10px;
+  letter-spacing:.3em;
+  color:var(--ink-dim);
+  text-transform:uppercase;
+  margin-top:12px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:16px;
+  padding:24px 16px 48px;
+  max-width:1200px;
+  margin:0 auto;
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--rule);
+  border-radius:8px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  transition:transform .2s ease, border-color .2s ease, background .2s ease;
+  position:relative;
+}
+.card:hover{
+  border-color:var(--accent);
+  background:var(--card-hover);
+  transform:translateY(-2px);
+}
+.cover{
+  aspect-ratio:3/4;
+  background:#000;
+  position:relative;
+  overflow:hidden;
+}
+.cover svg{width:100%;height:100%;display:block}
+.cover .flag{
+  position:absolute;
+  top:10px;
+  right:10px;
+  font-size:11px;
+  letter-spacing:.1em;
+  background:rgba(0,0,0,.6);
+  color:var(--accent);
+  padding:3px 8px;
+  border-radius:3px;
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  z-index:2;
+  border:1px solid rgba(212,160,86,.3);
+}
+.cover .year-badge{
+  position:absolute;
+  bottom:10px;
+  left:10px;
+  font-size:10px;
+  letter-spacing:.15em;
+  color:var(--ink-dim);
+  font-weight:600;
+  background:rgba(0,0,0,.5);
+  padding:3px 8px;
+  border-radius:3px;
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  z-index:2;
+}
+.body{
+  padding:16px 16px 14px;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.title{
+  font-weight:700;
+  font-size:15px;
+  color:var(--ink);
+  letter-spacing:.01em;
+  line-height:1.3;
+}
+.title-ja{
+  font-family:'Noto Serif JP',serif;
+  font-weight:500;
+  font-size:12px;
+  color:var(--ink-dim);
+  margin-bottom:4px;
+  letter-spacing:.05em;
+}
+.meta{
+  font-size:11px;
+  color:var(--ink-dim);
+  letter-spacing:.05em;
+  margin-top:4px;
+}
+.footer{
+  padding:0 14px 14px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.play{
+  flex:1;
+  background:transparent;
+  border:1px solid var(--accent);
+  color:var(--accent);
+  font-family:'Inter',sans-serif;
+  font-weight:700;
+  font-size:11px;
+  letter-spacing:.3em;
+  padding:10px 12px;
+  border-radius:4px;
+  cursor:pointer;
+  text-transform:uppercase;
+  transition:all .15s ease;
+  text-indent:.3em;
+  text-decoration:none;
+  text-align:center;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.play:hover,.play:focus{
+  background:var(--accent);
+  color:#0a0e18;
+  outline:none;
+}
+.play:active{transform:scale(.97)}
+.info-btn{
+  background:transparent;
+  border:1px solid var(--rule);
+  color:var(--ink-dim);
+  padding:10px;
+  border-radius:4px;
+  cursor:pointer;
+  font-size:14px;
+  line-height:1;
+  transition:all .15s ease;
+  width:36px;
+  height:36px;
+}
+.info-btn:hover,.info-btn:focus{border-color:var(--accent);color:var(--accent);outline:none}
+
+.emu-chip{
+  display:inline-block;
+  font-size:9px;
+  letter-spacing:.2em;
+  color:var(--ink-dim);
+  text-transform:uppercase;
+  margin-top:6px;
+  font-weight:600;
+}
+
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.85);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:100;
+  padding:20px;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+.modal.show{display:flex}
+.modal-inner{
+  background:var(--bg2);
+  border:1px solid var(--rule);
+  border-radius:10px;
+  max-width:460px;
+  width:100%;
+  max-height:85vh;
+  overflow-y:auto;
+  padding:28px;
+}
+.modal h2{
+  font-size:14px;
+  letter-spacing:.25em;
+  color:var(--accent);
+  text-transform:uppercase;
+  margin-bottom:16px;
+  text-indent:.25em;
+}
+.modal h3{
+  font-size:13px;
+  letter-spacing:.1em;
+  color:var(--ink);
+  text-transform:uppercase;
+  margin:20px 0 10px;
+  font-weight:700;
+}
+.modal p{color:var(--ink-dim);font-size:13px;line-height:1.6;margin-bottom:10px}
+.modal code{
+  background:rgba(0,0,0,.5);
+  padding:2px 6px;
+  border-radius:3px;
+  font-family:'SF Mono',Menlo,Consolas,monospace;
+  font-size:12px;
+  color:var(--accent);
+}
+.modal .close{
+  background:transparent;
+  border:1px solid var(--rule);
+  color:var(--ink);
+  padding:10px 20px;
+  border-radius:4px;
+  cursor:pointer;
+  font-size:11px;
+  letter-spacing:.25em;
+  text-transform:uppercase;
+  margin-top:20px;
+  width:100%;
+  font-weight:700;
+}
+.modal .close:hover{border-color:var(--accent);color:var(--accent)}
+
+.setup{
+  background:rgba(212,160,86,.05);
+  border:1px solid var(--rule);
+  border-radius:8px;
+  margin:0 16px 32px;
+  padding:20px 24px;
+  max-width:1200px;
+}
+.setup summary{
+  cursor:pointer;
+  color:var(--accent);
+  font-weight:700;
+  font-size:11px;
+  letter-spacing:.25em;
+  text-transform:uppercase;
+  list-style:none;
+  outline:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.setup summary::-webkit-details-marker{display:none}
+.setup summary::after{content:'+';font-size:18px;font-weight:300}
+.setup[open] summary::after{content:'×'}
+.setup .content{
+  margin-top:20px;
+  padding-top:20px;
+  border-top:1px solid var(--rule);
+  color:var(--ink-dim);
+  font-size:13px;
+  line-height:1.7;
+}
+.setup table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
+.setup th,.setup td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule)}
+.setup th{color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:10px}
+.setup a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+.setup code{
+  background:rgba(0,0,0,.5);
+  padding:2px 6px;
+  border-radius:3px;
+  font-family:'SF Mono',Menlo,Consolas,monospace;
+  font-size:11px;
+  color:var(--accent-bright);
+}
+
+footer.pagefoot{
+  text-align:center;
+  padding:40px 20px calc(env(safe-area-inset-bottom) + 20px);
+  color:var(--ink-dim);
+  font-size:10px;
+  letter-spacing:.3em;
+  text-transform:uppercase;
+  border-top:1px solid var(--rule);
+  margin-top:20px;
+}
+
+@media (max-width:420px){
+  .grid{grid-template-columns:repeat(2,1fr);gap:12px;padding:20px 12px 36px}
+  .body{padding:12px 12px 10px}
+  .title{font-size:13px}
+  .title-ja{font-size:11px}
+  .meta{font-size:10px}
+  .footer{padding:0 10px 10px}
+  .play{font-size:10px;padding:8px 8px;letter-spacing:.2em}
+  .info-btn{width:32px;height:32px;padding:8px}
+  .setup{margin:0 12px 24px;padding:16px 18px}
+}
+
+.toast{
+  position:fixed;
+  bottom:calc(env(safe-area-inset-bottom) + 20px);
+  left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:#1c2440;
+  color:var(--ink);
+  padding:12px 20px;
+  border-radius:6px;
+  border:1px solid var(--accent);
+  font-size:12px;
+  letter-spacing:.1em;
+  z-index:200;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s, transform .2s;
+  max-width:90%;
+  text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="flipper-icon">
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="6" fill="#d4a056"/>
+      <circle cx="24" cy="24" r="10" fill="none" stroke="#d4a056" stroke-width="1" opacity=".4"/>
+      <circle cx="24" cy="24" r="16" fill="none" stroke="#d4a056" stroke-width="1" opacity=".2"/>
+      <path d="M8 36 L18 30 L18 34 L8 40 Z" fill="#d4a056"/>
+      <path d="M40 36 L30 30 L30 34 L40 40 Z" fill="#d4a056"/>
+    </svg>
+  </div>
+  <h1>Pinball Portal</h1>
+  <div class="ja">ピンボール・ポータル</div>
+  <div class="header-sub">A personal launcher · 10 tables</div>
+</header>
+
+<details class="setup" id="setup">
+  <summary>Setup · 設定</summary>
+  <div class="content">
+    <p>This portal launches open-source emulators on your Android phone. Install each app from the Play Store or F-Droid, then put ROMs in the folder paths below. Tap <strong>Play</strong> on any card and Android passes the ROM to the right emulator.</p>
+
+    <h3 style="color:var(--accent-bright);font-size:12px;margin-top:20px">Install these emulators</h3>
+    <table>
+      <tr><th>App</th><th>Covers</th><th>Open source</th></tr>
+      <tr><td>RetroArch</td><td>PC Engine, SNES, GBA, Genesis, Saturn, DOS</td><td>✓</td></tr>
+      <tr><td>melonDS</td><td>Nintendo DS, DSi</td><td>✓</td></tr>
+    </table>
+
+    <h3 style="color:var(--accent-bright);font-size:12px;margin-top:20px">ROM folder layout</h3>
+    <p>Create <code>/storage/emulated/0/ROMs/</code> with these subfolders:</p>
+    <ul style="list-style:none;padding-left:0;font-size:12px;line-height:1.9">
+      <li><code>ROMs/PCE/</code> — Alien Crush, Devil's Crush</li>
+      <li><code>ROMs/SNES/</code> — Jaki Crush</li>
+      <li><code>ROMs/GBA/</code> — Pokémon Pinball R&S, Mario Pinball Land</li>
+      <li><code>ROMs/NDS/</code> — Metroid Prime Pinball, Pinball Pulse</li>
+      <li><code>ROMs/GENESIS/</code> — Sonic Spinball</li>
+      <li><code>ROMs/SATURN/</code> — Last Gladiators</li>
+      <li><code>ROMs/DOS/</code> — Pinball Fantasies</li>
+    </ul>
+
+    <h3 style="color:var(--accent-bright);font-size:12px;margin-top:20px">Add to Home Screen</h3>
+    <p>Open this page in Chrome on your Android, tap the ⋮ menu, choose <strong>Add to Home screen</strong>. It installs as a launcher app.</p>
+
+    <h3 style="color:var(--accent-bright);font-size:12px;margin-top:20px">Tweak paths</h3>
+    <p>Tap the ⓘ on any card to see the exact intent URL and ROM path it expects. If your files sit somewhere else, edit the source and republish.</p>
+  </div>
+</details>
+
+<main class="grid" id="grid"></main>
+
+<footer class="pagefoot">
+  Pinball Portal · ピンボール・ポータル · built by yoshigraphix
+</footer>
+
+<div class="modal" id="modal">
+  <div class="modal-inner" id="modalInner"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ROM_ROOT = '/storage/emulated/0/ROMs';
+
+const GAMES = [
+  {
+    id:'devils-crush',
+    title:"Devil's Crush",
+    titleJa:'デビルクラッシュ',
+    year:1990,
+    platform:'PC Engine',
+    developer:'Naxat Soft',
+    flag:'🇯🇵',
+    rom:`${ROM_ROOT}/PCE/DevilsCrush.pce`,
+    emu:'retroarch',
+    core:'mednafen_pce_libretro_android.so',
+    emuLabel:'RetroArch · Beetle PCE',
+    cover:svgCover('devils')
+  },
+  {
+    id:'alien-crush',
+    title:'Alien Crush',
+    titleJa:'エイリアンクラッシュ',
+    year:1988,
+    platform:'PC Engine',
+    developer:'Naxat Soft',
+    flag:'🇯🇵',
+    rom:`${ROM_ROOT}/PCE/AlienCrush.pce`,
+    emu:'retroarch',
+    core:'mednafen_pce_libretro_android.so',
+    emuLabel:'RetroArch · Beetle PCE',
+    cover:svgCover('alien')
+  },
+  {
+    id:'jaki-crush',
+    title:'Jaki Crush',
+    titleJa:'邪鬼破壊 (ジャキクラッシュ)',
+    year:1992,
+    platform:'Super Famicom',
+    developer:'Naxat Soft',
+    flag:'🇯🇵',
+    rom:`${ROM_ROOT}/SNES/JakiCrush.sfc`,
+    emu:'retroarch',
+    core:'snes9x_libretro_android.so',
+    emuLabel:'RetroArch · Snes9x',
+    cover:svgCover('jaki')
+  },
+  {
+    id:'metroid-prime',
+    title:'Metroid Prime Pinball',
+    titleJa:null,
+    year:2005,
+    platform:'Nintendo DS',
+    developer:'FUSE Games',
+    flag:'🇺🇸',
+    rom:`${ROM_ROOT}/NDS/MetroidPrimePinball.nds`,
+    emu:'melonds',
+    emuLabel:'melonDS',
+    cover:svgCover('metroid')
+  },
+  {
+    id:'pinball-pulse',
+    title:'Pinball Pulse: The Ancients Beckon',
+    titleJa:null,
+    year:2009,
+    platform:'Nintendo DSi',
+    developer:'FUSE Games',
+    flag:'🇺🇸',
+    rom:`${ROM_ROOT}/NDS/PinballPulse.nds`,
+    emu:'melonds',
+    emuLabel:'melonDS · DSi mode',
+    cover:svgCover('pulse')
+  },
+  {
+    id:'mario-pinball',
+    title:'Mario Pinball Land',
+    titleJa:'スーパーマリオボール',
+    year:2004,
+    platform:'GBA',
+    developer:'FUSE Games',
+    flag:'🇺🇸',
+    rom:`${ROM_ROOT}/GBA/MarioPinballLand.gba`,
+    emu:'retroarch',
+    core:'mgba_libretro_android.so',
+    emuLabel:'RetroArch · mGBA',
+    cover:svgCover('mario')
+  },
+  {
+    id:'pokemon-rs',
+    title:'Pokémon Pinball: Ruby & Sapphire',
+    titleJa:'ポケモンピンボール ルビー&サファイア',
+    year:2003,
+    platform:'GBA',
+    developer:'Jupiter',
+    flag:'🇯🇵',
+    rom:`${ROM_ROOT}/GBA/PokemonPinballRS.gba`,
+    emu:'retroarch',
+    core:'mgba_libretro_android.so',
+    emuLabel:'RetroArch · mGBA',
+    cover:svgCover('pokemon')
+  },
+  {
+    id:'last-gladiators',
+    title:'Last Gladiators: Digital Pinball',
+    titleJa:'ラストグラディエーターズ',
+    year:1995,
+    platform:'Sega Saturn',
+    developer:'KAZe',
+    flag:'🇯🇵',
+    rom:`${ROM_ROOT}/SATURN/LastGladiators.cue`,
+    emu:'retroarch',
+    core:'beetle_saturn_libretro_android.so',
+    emuLabel:'RetroArch · Beetle Saturn',
+    cover:svgCover('gladiators')
+  },
+  {
+    id:'pinball-fantasies',
+    title:'Pinball Fantasies',
+    titleJa:null,
+    year:1992,
+    platform:'DOS / Amiga',
+    developer:'Digital Illusions',
+    flag:'🇸🇪',
+    rom:`${ROM_ROOT}/DOS/PinballFantasies/`,
+    emu:'retroarch',
+    core:'dosbox_pure_libretro_android.so',
+    emuLabel:'RetroArch · DOSBox Pure',
+    cover:svgCover('fantasies')
+  },
+  {
+    id:'sonic-spinball',
+    title:'Sonic Spinball',
+    titleJa:'ソニック・スピンボール',
+    year:1993,
+    platform:'Mega Drive',
+    developer:'Sega Technical Institute',
+    flag:'🇺🇸',
+    rom:`${ROM_ROOT}/GENESIS/SonicSpinball.md`,
+    emu:'retroarch',
+    core:'genesis_plus_gx_libretro_android.so',
+    emuLabel:'RetroArch · Genesis Plus GX',
+    cover:svgCover('sonic')
+  },
+];
+
+function svgCover(id){
+  const covers = {
+    devils: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="dg1" cx="50%" cy="40%">
+            <stop offset="0%" stop-color="#4a0a1a"/>
+            <stop offset="100%" stop-color="#1a0004"/>
+          </radialGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#dg1)"/>
+        <g transform="translate(150 180)">
+          <path d="M-60,-50 Q-60,-90 0,-90 Q60,-90 60,-50 L60,-10 Q60,20 40,30 L30,50 L20,40 L10,55 L0,40 L-10,55 L-20,40 L-30,50 L-40,30 Q-60,20 -60,-10 Z" fill="#d85a4a" opacity=".9"/>
+          <circle cx="-22" cy="-30" r="8" fill="#0a0e18"/>
+          <circle cx="22" cy="-30" r="8" fill="#0a0e18"/>
+          <path d="M-15,10 Q0,20 15,10" fill="none" stroke="#0a0e18" stroke-width="3"/>
+        </g>
+        <text x="150" y="340" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="22" font-weight="700" letter-spacing="3">DEVIL'S</text>
+        <text x="150" y="366" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="22" font-weight="700" letter-spacing="3">CRUSH</text>
+      </svg>`,
+    alien: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="ag1" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="#0c3a2a"/>
+            <stop offset="100%" stop-color="#021008"/>
+          </radialGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#ag1)"/>
+        <g transform="translate(150 180)">
+          <ellipse cx="0" cy="0" rx="55" ry="75" fill="#2a6a4a"/>
+          <ellipse cx="-18" cy="-15" rx="10" ry="18" fill="#000"/>
+          <ellipse cx="18" cy="-15" rx="10" ry="18" fill="#000"/>
+          <ellipse cx="-18" cy="-18" rx="3" ry="6" fill="#9effc8"/>
+          <ellipse cx="18" cy="-18" rx="3" ry="6" fill="#9effc8"/>
+          <path d="M-15,25 Q0,35 15,25 Q0,32 -15,25" fill="#1a3a2a"/>
+          <path d="M-55,-10 Q-80,-30 -70,-70" fill="none" stroke="#2a6a4a" stroke-width="4"/>
+          <path d="M55,-10 Q80,-30 70,-70" fill="none" stroke="#2a6a4a" stroke-width="4"/>
+        </g>
+        <text x="150" y="340" text-anchor="middle" fill="#9effc8" font-family="sans-serif" font-size="22" font-weight="800" letter-spacing="4">ALIEN</text>
+        <text x="150" y="366" text-anchor="middle" fill="#9effc8" font-family="sans-serif" font-size="22" font-weight="800" letter-spacing="4">CRUSH</text>
+      </svg>`,
+    jaki: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="jg1" cx="50%" cy="40%">
+            <stop offset="0%" stop-color="#3a1245"/>
+            <stop offset="100%" stop-color="#0a0418"/>
+          </radialGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#jg1)"/>
+        <g transform="translate(150 180)">
+          <path d="M-70,-40 Q-70,-70 0,-85 Q70,-70 70,-40 L60,40 Q50,70 0,80 Q-50,70 -60,40 Z" fill="#c8336a" opacity=".92"/>
+          <path d="M-45,-25 L-20,-15 L-25,-5 Z" fill="#4a0a2a"/>
+          <path d="M45,-25 L20,-15 L25,-5 Z" fill="#4a0a2a"/>
+          <path d="M-10,25 L0,45 L10,25 Z" fill="#4a0a2a"/>
+          <circle cx="-35" cy="-45" r="8" fill="#d4a056"/>
+          <circle cx="35" cy="-45" r="8" fill="#d4a056"/>
+          <path d="M0,-70 L-5,-55 L5,-55 Z" fill="#d4a056"/>
+        </g>
+        <text x="150" y="340" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="24" font-weight="700" letter-spacing="2">JAKI</text>
+        <text x="150" y="368" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="24" font-weight="700" letter-spacing="2">CRUSH</text>
+      </svg>`,
+    metroid: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="mg1" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="#4a1a0a"/>
+            <stop offset="100%" stop-color="#0a0405"/>
+          </radialGradient>
+          <radialGradient id="mg2" cx="50%" cy="40%">
+            <stop offset="0%" stop-color="#ffb060"/>
+            <stop offset="60%" stop-color="#d85a2a"/>
+            <stop offset="100%" stop-color="#4a0a00"/>
+          </radialGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#mg1)"/>
+        <g transform="translate(150 190)">
+          <circle cx="0" cy="0" r="70" fill="url(#mg2)"/>
+          <circle cx="0" cy="0" r="70" fill="none" stroke="#1a0804" stroke-width="3"/>
+          <path d="M-70,0 L70,0" stroke="#1a0804" stroke-width="3"/>
+          <path d="M-60,-30 L60,-30" stroke="#1a0804" stroke-width="2" opacity=".6"/>
+          <path d="M-60,30 L60,30" stroke="#1a0804" stroke-width="2" opacity=".6"/>
+          <circle cx="0" cy="-25" r="12" fill="#ffd088"/>
+        </g>
+        <text x="150" y="340" text-anchor="middle" fill="#ff9050" font-family="sans-serif" font-size="18" font-weight="800" letter-spacing="2">METROID PRIME</text>
+        <text x="150" y="366" text-anchor="middle" fill="#ff9050" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="3">PINBALL</text>
+      </svg>`,
+    pulse: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="pg1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2a2010"/>
+            <stop offset="100%" stop-color="#0a0804"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#pg1)"/>
+        <g transform="translate(150 170)" stroke="#d4a056" stroke-width="2" fill="none">
+          <circle cx="0" cy="-40" r="22"/>
+          <path d="M0,-18 L0,40"/>
+          <path d="M-25,0 L25,0"/>
+          <path d="M-15,40 L15,40"/>
+          <path d="M-18,-70 Q0,-85 18,-70" opacity=".6"/>
+        </g>
+        <g transform="translate(60 320)" fill="#d4a056" opacity=".3">
+          <path d="M0,0 Q10,-15 20,0 Q30,15 40,0" stroke="#d4a056" fill="none" stroke-width="1"/>
+        </g>
+        <g transform="translate(200 320)" fill="#d4a056" opacity=".3">
+          <path d="M0,0 Q10,-15 20,0 Q30,15 40,0" stroke="#d4a056" fill="none" stroke-width="1"/>
+        </g>
+        <text x="150" y="340" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="20" font-weight="400" letter-spacing="5">PINBALL</text>
+        <text x="150" y="366" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="15" font-style="italic" letter-spacing="3">THE ANCIENTS BECKON</text>
+      </svg>`,
+    mario: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="mrg1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a3a6a"/>
+            <stop offset="100%" stop-color="#0a1a3a"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#mrg1)"/>
+        <g transform="translate(150 180)">
+          <circle cx="0" cy="0" r="75" fill="#e04020"/>
+          <circle cx="0" cy="0" r="75" fill="none" stroke="#fff" stroke-width="3"/>
+          <path d="M-45,5 Q-35,-30 0,-30 Q35,-30 45,5 L45,20 L-45,20 Z" fill="#fff"/>
+          <text x="0" y="12" text-anchor="middle" fill="#e04020" font-family="sans-serif" font-size="36" font-weight="800">M</text>
+          <circle cx="0" cy="55" r="6" fill="#0a0e18"/>
+        </g>
+        <text x="150" y="340" text-anchor="middle" fill="#ffd030" font-family="sans-serif" font-size="22" font-weight="800" letter-spacing="2">MARIO PINBALL</text>
+        <text x="150" y="368" text-anchor="middle" fill="#ffd030" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="4">LAND</text>
+      </svg>`,
+    pokemon: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="pkg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#8a1a1a"/>
+            <stop offset="100%" stop-color="#1a3a8a"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#pkg1)"/>
+        <g transform="translate(150 180)">
+          <circle cx="0" cy="0" r="75" fill="#f5f5f5"/>
+          <path d="M-75,0 A75,75 0 0,1 75,0 Z" fill="#c82828"/>
+          <path d="M-75,0 L75,0" stroke="#0a0e18" stroke-width="5"/>
+          <circle cx="0" cy="0" r="20" fill="#0a0e18"/>
+          <circle cx="0" cy="0" r="14" fill="#f5f5f5"/>
+          <circle cx="0" cy="0" r="7" fill="#0a0e18"/>
+        </g>
+        <text x="150" y="338" text-anchor="middle" fill="#ffd058" font-family="sans-serif" font-size="18" font-weight="800" letter-spacing="2">POKÉMON PINBALL</text>
+        <text x="150" y="366" text-anchor="middle" fill="#ffd058" font-family="sans-serif" font-size="14" font-weight="700" letter-spacing="3">RUBY &amp; SAPPHIRE</text>
+      </svg>`,
+    gladiators: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="glg1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2a2a3a"/>
+            <stop offset="100%" stop-color="#0a0a14"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#glg1)"/>
+        <g transform="translate(150 170)">
+          <circle cx="0" cy="0" r="60" fill="none" stroke="#d4a056" stroke-width="3"/>
+          <circle cx="0" cy="0" r="40" fill="none" stroke="#d4a056" stroke-width="1.5" opacity=".6"/>
+          <path d="M-25,30 L-15,10 L-5,25 L5,10 L15,30 L25,10" stroke="#d4a056" stroke-width="2" fill="none"/>
+          <text x="0" y="-5" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="32" font-weight="700">闘</text>
+        </g>
+        <text x="150" y="330" text-anchor="middle" fill="#d4a056" font-family="sans-serif" font-size="16" font-weight="700" letter-spacing="3">LAST GLADIATORS</text>
+        <text x="150" y="360" text-anchor="middle" fill="#d4a056" font-family="serif" font-size="12" font-style="italic" letter-spacing="2">DIGITAL PINBALL</text>
+      </svg>`,
+    fantasies: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="fg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1a1a4a"/>
+            <stop offset="50%" stop-color="#2a0a4a"/>
+            <stop offset="100%" stop-color="#0a0a2a"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#fg1)"/>
+        <g transform="translate(150 180)" stroke-width="1.5">
+          <rect x="-70" y="-70" width="60" height="60" fill="none" stroke="#ff4080" rx="3"/>
+          <text x="-40" y="-33" text-anchor="middle" fill="#ff4080" font-family="sans-serif" font-size="20" font-weight="800">★</text>
+          <rect x="10" y="-70" width="60" height="60" fill="none" stroke="#40d0ff" rx="3"/>
+          <path d="M20,-40 L60,-40 M40,-60 L40,-20" stroke="#40d0ff" stroke-width="3" fill="none"/>
+          <rect x="-70" y="10" width="60" height="60" fill="none" stroke="#40ff80" rx="3"/>
+          <text x="-40" y="47" text-anchor="middle" fill="#40ff80" font-family="serif" font-size="24" font-weight="800">$</text>
+          <rect x="10" y="10" width="60" height="60" fill="none" stroke="#ffd040" rx="3"/>
+          <circle cx="40" cy="35" r="10" fill="none" stroke="#ffd040"/>
+          <path d="M34,30 L46,30 M32,42 Q40,48 48,42" stroke="#ffd040" stroke-width="1.5" fill="none"/>
+        </g>
+        <text x="150" y="332" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="2">PINBALL</text>
+        <text x="150" y="362" text-anchor="middle" fill="#ffd040" font-family="serif" font-size="18" font-style="italic" letter-spacing="2">FANTASIES</text>
+      </svg>`,
+    sonic: `
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="sg1" cx="50%" cy="40%">
+            <stop offset="0%" stop-color="#0a4a8a"/>
+            <stop offset="100%" stop-color="#040a2a"/>
+          </radialGradient>
+        </defs>
+        <rect width="300" height="400" fill="url(#sg1)"/>
+        <g transform="translate(150 180)">
+          <circle cx="0" cy="0" r="75" fill="#1a6ac8"/>
+          <path d="M-60,-30 Q-40,-70 10,-60 Q40,-50 50,-20 Q40,-30 20,-35 Q-20,-45 -60,-30 Z" fill="#0a3a8a"/>
+          <ellipse cx="-15" cy="-5" rx="6" ry="8" fill="#fff"/>
+          <ellipse cx="-13" cy="-3" rx="3" ry="5" fill="#0a0e18"/>
+          <path d="M-5,10 L10,15 L-5,20 Z" fill="#c88040"/>
+          <circle cx="0" cy="0" r="75" fill="none" stroke="#ffd040" stroke-width="2"/>
+        </g>
+        <text x="150" y="338" text-anchor="middle" fill="#ffd040" font-family="sans-serif" font-size="26" font-weight="800" letter-spacing="3">SONIC</text>
+        <text x="150" y="366" text-anchor="middle" fill="#ffd040" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="2">SPINBALL</text>
+      </svg>`,
+  };
+  return covers[id] || `<svg viewBox="0 0 300 400"><rect width="300" height="400" fill="#1a1a2a"/></svg>`;
+}
+
+function buildIntent(game){
+  if(game.emu === 'retroarch'){
+    const corePath = `/data/data/com.retroarch/cores/${game.core}`;
+    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=com.retroarch;action=android.intent.action.VIEW;S.LIBRETRO=${encodeURIComponent(corePath)};end`;
+  }
+  if(game.emu === 'melonds'){
+    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=me.magnum.melonds;action=android.intent.action.VIEW;type=application/x-nintendo-ds-rom;end`;
+  }
+  if(game.emu === 'duckstation'){
+    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=com.github.stenzek.duckstation;action=android.intent.action.VIEW;end`;
+  }
+  if(game.emu === 'ppsspp'){
+    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=org.ppsspp.ppsspp;action=android.intent.action.VIEW;end`;
+  }
+  return '#';
+}
+
+const grid = document.getElementById('grid');
+const modal = document.getElementById('modal');
+const modalInner = document.getElementById('modalInner');
+const toast = document.getElementById('toast');
+
+function render(){
+  grid.innerHTML = GAMES.map(g => `
+    <article class="card" data-id="${g.id}">
+      <div class="cover">
+        ${g.cover}
+        <span class="flag">${g.flag}</span>
+        <span class="year-badge">${g.year}</span>
+      </div>
+      <div class="body">
+        ${g.titleJa ? `<div class="title-ja jp">${g.titleJa}</div>` : ''}
+        <div class="title">${g.title}</div>
+        <div class="meta">${g.platform} · ${g.developer}</div>
+        <div class="emu-chip">▶ ${g.emuLabel}</div>
+      </div>
+      <div class="footer">
+        <a class="play" href="${buildIntent(g)}" data-id="${g.id}">▶ Play</a>
+        <button class="info-btn" data-info="${g.id}" aria-label="Details">ⓘ</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+function showInfo(id){
+  const g = GAMES.find(x => x.id === id);
+  if(!g) return;
+  const intent = buildIntent(g);
+  modalInner.innerHTML = `
+    <h2>${g.title}</h2>
+    ${g.titleJa ? `<p class="jp" style="color:var(--ink);font-size:14px;margin-bottom:12px">${g.titleJa}</p>` : ''}
+    <p><strong style="color:var(--ink)">${g.platform}</strong> · ${g.developer} · ${g.year} ${g.flag}</p>
+
+    <h3>Emulator</h3>
+    <p>${g.emuLabel}</p>
+
+    <h3>Expected ROM path</h3>
+    <p><code>${g.rom}</code></p>
+
+    ${g.core ? `<h3>Core</h3><p><code>${g.core}</code></p>` : ''}
+
+    <h3>Intent URL</h3>
+    <p style="word-break:break-all;font-size:11px"><code>${intent}</code></p>
+
+    <button class="close" onclick="document.getElementById('modal').classList.remove('show')">Close</button>
+  `;
+  modal.classList.add('show');
+}
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2400);
+}
+
+grid.addEventListener('click', e => {
+  const infoBtn = e.target.closest('[data-info]');
+  if(infoBtn){
+    e.preventDefault();
+    showInfo(infoBtn.dataset.info);
+    return;
+  }
+  const playLink = e.target.closest('.play');
+  if(playLink){
+    const isAndroid = /android/i.test(navigator.userAgent);
+    if(!isAndroid){
+      e.preventDefault();
+      const id = playLink.dataset.id;
+      showToast('Open this portal on your Android phone to launch');
+      setTimeout(() => showInfo(id), 400);
+    }
+  }
+});
+
+modal.addEventListener('click', e => {
+  if(e.target === modal) modal.classList.remove('show');
+});
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') modal.classList.remove('show');
+});
+
+render();
+</script>
+</body>
+</html>
