@@ -796,8 +796,8 @@ function svgCover(id){
 
 function buildIntent(game){
   if(game.emu === 'retroarch'){
-    const corePath = `/data/data/com.retroarch/cores/${game.core}`;
-    return `intent:#Intent;action=android.intent.action.MAIN;package=com.retroarch;component=com.retroarch/.browser.retroactivity.RetroActivityFuture;S.ROM=${encodeURIComponent(game.rom)};S.LIBRETRO=${encodeURIComponent(corePath)};end`;
+    const corePath = `/data/data/com.retroarch.aarch64/cores/${game.core}`;
+    return `intent:#Intent;action=android.intent.action.MAIN;package=com.retroarch.aarch64;component=com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture;S.ROM=${encodeURIComponent(game.rom)};S.LIBRETRO=${encodeURIComponent(corePath)};end`;
   }
   if(game.emu === 'melonds'){
     return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=me.magnum.melonds;action=android.intent.action.VIEW;end`;
