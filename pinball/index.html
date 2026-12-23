@@ -446,8 +446,8 @@ const GAMES = [
     flag:'🇯🇵',
     rom:`${ROM_ROOT}/PCE/DevilsCrush.pce`,
     emu:'retroarch',
-    core:'mednafen_pce_libretro_android.so',
-    emuLabel:'RetroArch · Beetle PCE',
+    core:'mednafen_pce_fast_libretro_android.so',
+    emuLabel:'RetroArch · Beetle PCE Fast',
     cover:svgCover('devils')
   },
   {
@@ -460,8 +460,8 @@ const GAMES = [
     flag:'🇯🇵',
     rom:`${ROM_ROOT}/PCE/AlienCrush.pce`,
     emu:'retroarch',
-    core:'mednafen_pce_libretro_android.so',
-    emuLabel:'RetroArch · Beetle PCE',
+    core:'mednafen_pce_fast_libretro_android.so',
+    emuLabel:'RetroArch · Beetle PCE Fast',
     cover:svgCover('alien')
   },
   {
@@ -797,10 +797,10 @@ function svgCover(id){
 function buildIntent(game){
   if(game.emu === 'retroarch'){
     const corePath = `/data/data/com.retroarch/cores/${game.core}`;
-    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=com.retroarch;action=android.intent.action.VIEW;S.LIBRETRO=${encodeURIComponent(corePath)};end`;
+    return `intent:#Intent;action=android.intent.action.MAIN;package=com.retroarch;component=com.retroarch/.browser.retroactivity.RetroActivityFuture;S.ROM=${encodeURIComponent(game.rom)};S.LIBRETRO=${encodeURIComponent(corePath)};end`;
   }
   if(game.emu === 'melonds'){
-    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=me.magnum.melonds;action=android.intent.action.VIEW;type=application/x-nintendo-ds-rom;end`;
+    return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=me.magnum.melonds;action=android.intent.action.VIEW;end`;
   }
   if(game.emu === 'duckstation'){
     return `intent:${encodeURI(game.rom)}#Intent;scheme=file;package=com.github.stenzek.duckstation;action=android.intent.action.VIEW;end`;
